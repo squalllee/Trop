@@ -166,7 +166,8 @@ struct FullPlayerView: View {
                                 lyricsEntryButton(text: "View lyrics", horizontalPadding: horizontalPadding)
                                     .accessibilityLabel("Open lyrics")
                             } else {
-                                Color.clear
+                                lyricsEntryButton(text: "Add local lyrics", horizontalPadding: horizontalPadding)
+                                    .accessibilityLabel("Add local lyrics")
                             }
                         }
                         .frame(maxWidth: .infinity)

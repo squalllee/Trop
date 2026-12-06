@@ -7,7 +7,11 @@ enum PrivacyCleanup {
     static func run() {
         // Only services formerly owned by Trop; never enumerate other Keychain data.
         for service in ["com.trop.app", "com.trop.spotify.canvas", "com.trop.discord.token"] {
-            SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: service] as CFDictionary)
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service
+            ]
+            SecItemDelete(query as CFDictionary)
         }
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
