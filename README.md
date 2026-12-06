@@ -1,42 +1,24 @@
-# Trop
+# Trop Safe Minimal
 
-A free, open source YouTube Music client for iOS. Trop brings ad-free streaming, synced lyrics, offline downloads, and library sync together in a fast, native app.
+Anonymous-only adaptation of [SwiftyMedia/Trop](https://github.com/SwiftyMedia/Trop), upstream commit cbe202d1f763c6363df852e72c448a869c9fc1f9. Original author: 686udjie and contributors. GPL-3.0 remains in force; see LICENSE.txt.
 
-<p>
-	<img src=".github/assets/1.png" width="25%" alt="Homepage" />
-	<img src=".github/assets/2.png" width="25%" alt="Player" />
-	<img src=".github/assets/3.png" width="25%" alt="Queue" />
-</p>
+This fork keeps the native SwiftUI interface, anonymous YouTube Music browsing/search/playback, background audio, lock-screen controls, local playlists, downloads and equalizer. No CarPlay changes.
 
-## Highlights
+Removed: Google login, Cookie import/persistence/renewal, Spotify login/Canvas, Discord SDK/integration, SponsorBlock, external lyrics providers, comments and remote history UI, YouTube playback-history beacons, automatic external cipher-registry downloads. Lyrics can be entered and edited locally.
 
-- **Ad-free playback** - stream songs and videos from YouTube Music without interruptions.
-- **SponsorBlock** - automatically skips sponsor reads, intros, outros, and non-music sections.
-- **Synced lyrics** -time-synced lyrics from Musixmatch, Netease, Kugou, LRCLIB, and Genius.
-- **Library sync** - keep playlists, albums, artists, and podcasts in sync.
-- **Offline downloads** - save music for listening without a connection.
-- **Customization** — equalizer and themes.
-- **Queue and history** - manage your queue and revisit your listening history.
+All new playlists are local, including playlists created from the player. Likes stay local. Account and mutation endpoints are rejected by the vendored transport. Document sharing is disabled. Diagnostic payloads are discarded; no debug files are written. A new bundle identifier, com.squalllee.TropSafe, isolates the app from the upstream app container.
 
-## Installation
+Requires iOS 26 or later. No Google or Spotify account is used. Build on macOS with Xcode and run bash ./build_ipa.sh. Dependencies needed at build time still download from their maintainers; retained native media binaries have not been recursively audited.
 
-Requires iOS 26 or later and a YouTube Music account (sign in through the in-app web view).
+See [SECURITY_SCOPE.md](SECURITY_SCOPE.md) for network boundaries, validation and limitations. The safe-minimal branch is the maintained result of this change. The fork's main branch is an unchanged upstream snapshot; do not install it expecting these restrictions.
 
-### Feather / AltStore / SideStore
+## Attribution
 
-Add the Trop source, then install the latest stable release. Builds are unsigned, so your client re-signs them with your Apple ID:
+Trop and SwiftyTube: 686udjie and contributors, [SwiftyMedia](https://github.com/SwiftyMedia). Vendored SwiftyTube v0.1.2 is derived from commit 15bc8fc5b312422d4527918d2bc29f1ab4d51b88; its license and original source headers are preserved under Vendor/SwiftyTube.
 
-```
-https://raw.githubusercontent.com/SwiftyMedia/Trop/main/altstore.json
-```
+Upstream acknowledgements are preserved below as historical attribution; they do not describe the feature set of this fork.
 
-> **Note:** AltStore PAL is not supported.
-
-Stable releases are available on the [releases page](../../releases). Nightly builds are published from the [Actions](../../actions) tab.
-
-### Manual Installation
-
-To build an unsigned IPA locally, run `./build_ipa.sh`; the output is `build/Trop.ipa`.
+---
 
 ## Notable mentions
 
@@ -44,10 +26,3 @@ To build an unsigned IPA locally, run `./build_ipa.sh`; the output is `build/Tro
 - [zemer-cipher](https://github.com/ZemerTeam/zemer-cipher) - YouTube cipher deobfuscation and PoToken generation
 - [Metrolist](https://github.com/MetrolistGroup/Metrolist) - YouTube Music client for Android
 
-## Community
-
-Join the [Discord server](https://discord.gg/QrMwZAfU97) for support and discussion.
-
-## License
-
-This repo is licensed under [GPLv3](LICENSE.txt). Trop is not affiliated with, endorsed, or sponsored by Google or YouTube.

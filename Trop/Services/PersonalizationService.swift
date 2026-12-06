@@ -246,8 +246,7 @@ actor PersonalizationService {
     }
 
     private func isLoggedIn() async -> Bool {
-        let store = CookieStore()
-        return await store.isLoggedIn()
+        return false
     }
 
     func fetchRadio(videoId: String) async throws -> (songs: [SongItem], currentIndex: Int) {

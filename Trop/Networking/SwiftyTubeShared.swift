@@ -12,7 +12,6 @@ extension InnerTubeClient {
     static let tropShared = InnerTubeClient(config: .music)
 }
 
-extension CookieStore: AuthStateProvider {}
 
 /// Mirrors the old behavior of reading the region from settings per request.
 extension InnerTubeClient {

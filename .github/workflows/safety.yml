@@ -1,0 +1,38 @@
+name: Safe minimal validation
+on:
+  push:
+    branches: [safe-minimal]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safety-tests:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Static privacy regression checks
+        run: python3 scripts/check_privacy.py
+      - name: Swift dependency tests
+        run: swift test --package-path Vendor/SwiftyTube
+      - name: Parse app Swift sources
+        run: find Trop -name '*.swift' -print0 | xargs -0 xcrun swiftc -frontend -parse
+      - name: Validate project and property lists
+        run: |
+          plutil -lint Trop.xcodeproj/project.pbxproj Trop/Resources/Info.plist
+          xcodebuild -list -project Trop.xcodeproj -onlyUsePackageVersionsFromResolvedFile
+  build-ios:
+    needs: safety-tests
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/cache@v4
+        with:
+          path: build/ffmpeg-kit-xcframeworks
+          key: safe-ffmpeg-v9.0.0-arm64-sim-openssl
+      - name: Build unsigned iOS IPA
+        run: bash ./build_ipa.sh
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: Trop-Safe-unsigned
+          path: build/Trop.ipa

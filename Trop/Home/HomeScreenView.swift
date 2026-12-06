@@ -51,8 +51,6 @@ struct HomeScreenView: View {
             }
             .task {
                 await viewModel.restoreSession()
-                await accountState.restoreSession()
-                await accountState.fetchAccountInfo()
                 viewModel.loadHomeData()
                 await reloadSpeedDial()
                 // Trigger library sync in background

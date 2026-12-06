@@ -42,8 +42,6 @@ struct ExploreView: View {
             }
             .onAppear { viewModel.load() }
             .task {
-                await accountState.restoreSession()
-                await accountState.fetchAccountInfo()
             }
             .task(id: viewModel.sections.count) {
                 let urls = viewModel.sections

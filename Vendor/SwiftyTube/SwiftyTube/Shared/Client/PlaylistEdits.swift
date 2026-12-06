@@ -1,0 +1,84 @@
+//
+//  PlaylistEdits.swift
+//  SwiftyTube
+//
+//  Created by 686udjie on 03/10/2026.
+//
+
+import Foundation
+
+/// `browse/edit_playlist` action dicts. Both apps edit playlists.
+public enum PlaylistEditAction: Sendable {
+    case addVideo(videoId: String, setVideoId: String? = nil)
+    case removeVideo(setVideoId: String)
+    case renamePlaylist(name: String)
+    /// Move a song so it sits directly after `predecessorSetVideoId`.
+    /// Pass nil to move it to the top of the playlist.
+    case moveVideoAfter(setVideoId: String, predecessorSetVideoId: String? = nil)
+    /// Move a song so it sits directly before `successorSetVideoId`.
+    /// Omit the successor to move it to the end of the playlist.
+    case moveVideoBefore(setVideoId: String, successorSetVideoId: String? = nil)
+
+    public var dictionary: [String: Any] {
+        switch self {
+        case .addVideo(let videoId, let setVideoId):
+            var action: [String: Any] = [
+                "action": "ACTION_ADD_VIDEO",
+                "addedVideoId": videoId
+            ]
+            if let setVideoId {
+                action["setVideoId"] = setVideoId
+            }
+            return action
+        case .removeVideo(let setVideoId):
+            return [
+                "action": "ACTION_REMOVE_VIDEO",
+                "setVideoId": setVideoId
+            ]
+        case .renamePlaylist(let name):
+            return [
+                "action": "ACTION_SET_PLAYLIST_NAME",
+                "name": name
+            ]
+        case .moveVideoAfter(let setVideoId, let predecessor):
+            var action: [String: Any] = [
+                "action": "ACTION_MOVE_VIDEO_AFTER",
+                "setVideoId": setVideoId
+            ]
+            if let predecessor {
+                action["movedSetVideoIdPredecessor"] = predecessor
+            }
+            return action
+        case .moveVideoBefore(let setVideoId, let successor):
+            var action: [String: Any] = [
+                "action": "ACTION_MOVE_VIDEO_BEFORE",
+                "setVideoId": setVideoId
+            ]
+            if let successor {
+                action["movedSetVideoIdSuccessor"] = successor
+            }
+            return action
+        }
+    }
+
+    public static func dictionaries(_ actions: [PlaylistEditAction]) -> [[String: Any]] {
+        actions.map { $0.dictionary }
+    }
+
+    /// Playlist id from a `playlist/create` response (`playlistId` or nested).
+    public static func extractPlaylistId(from json: [String: Any]) -> String? {
+        if let playlistId = json["playlistId"] as? String { return playlistId }
+        if let response = json["response"] as? [String: Any],
+           let playlistId = response["playlistId"] as? String { return playlistId }
+        return nil
+    }
+}
+
+/// Apply → remote → rollback + rethrow.
+// Mutations in this fork retain local state and never invoke remote closures.
+public enum OptimisticMutation: Sendable {
+    public static func attemptingRemote(
+        _ operation: () async throws -> Void,
+        rollback: () async -> Void
+    ) async throws {}
+}

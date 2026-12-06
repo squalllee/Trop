@@ -7,20 +7,11 @@
 
 import Foundation
 
-enum HistorySource: String, CaseIterable, Sendable {
-    case local = "Local"
-    case remote = "Remote"
-}
-
 @MainActor
 @Observable
 final class HistoryView {
     var groupedEntries: [(title: String, entries: [DatabaseService.HistoryEntry])] = []
-    var remoteSections: [(title: String, songs: [SongItem])] = []
-    var source: HistorySource = .local
     var isLoading = true
-    var isRemoteLoading = false
-    var remoteError: Error?
 
     private let db = DatabaseService.shared
 
@@ -37,24 +28,6 @@ final class HistoryView {
         } catch {
             Log.historyView.error("Failed to load local history: \(error)")
         }
-    }
-
-    func loadRemote() async {
-        guard source == .remote else { return }
-        isRemoteLoading = true
-        remoteError = nil
-        do {
-            let page = try await InnerTubeClient.tropShared.musicHistory()
-            let total = page.sections.reduce(0) { $0 + $1.items.count }
-            Log.historyView.notice("Remote history: \(page.sections.count) sections, \(total) items")
-            remoteSections = page.sections.map { section in
-                (section.title, section.items.map { Self.songItem(from: $0.song) })
-            }
-        } catch {
-            Log.historyView.error("Failed to load remote history: \(error)")
-            remoteError = error
-        }
-        isRemoteLoading = false
     }
 
     // MARK: - Local group by date
@@ -98,21 +71,4 @@ final class HistoryView {
         await loadLocal()
     }
 
-    // MARK: - Remote history parse
-
-    private static func songItem(from song: ParsedSong) -> SongItem {
-        SongItem(
-            videoId: song.videoId,
-            title: song.title,
-            artists: song.artists.enumerated().map { index, name in
-                let id = song.artistIds.indices.contains(index) ? song.artistIds[index] : nil
-                return YTArtist(name: name, id: id?.isEmpty == false ? id : nil)
-            },
-            album: song.album,
-            albumId: song.albumId,
-            duration: song.duration,
-            thumbnailUrl: song.thumbnailUrl,
-            isExplicit: false
-        )
-    }
 }

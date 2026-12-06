@@ -36,31 +36,8 @@ final class LyricsSettings {
 
 /// Registry of all available providers.
 enum LyricsProviderRegistry {
-    static let all: [LyricsProvider] = [
-        LRCLIBProvider(),
-        LRCredProvider(),
-        BetterLyricsProvider(),
-        PaxsenixProvider(),
-        UnisonProvider(),
-        SimpMusicProvider(),
-        MusixmatchProvider(),
-        NeteaseProvider(),
-        KugouProvider(),
-        GeniusProvider()
-    ]
-
-    static let defaultOrder: [String] = [
-        "lrclib",
-        "lrc.red",
-        "betterlyrics",
-        "paxsenix",
-        "unison",
-        "simpmusic",
-        "musixmatch",
-        "netease",
-        "kugou",
-        "genius"
-    ]
+    static let all: [LyricsProvider] = []
+    static let defaultOrder: [String] = []
 
     static func provider(for id: String) -> LyricsProvider? {
         all.first { $0.id == id }

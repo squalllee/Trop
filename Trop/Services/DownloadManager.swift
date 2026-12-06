@@ -313,7 +313,7 @@ extension DownloadManager {
                 || result.mimeType.lowercased().contains("aac")
             Log.downloadManager.debug("RESOLVE \(String(format: "%.1f", resolveElapsed))s codec=\(result.mimeType) isAAC=\(isAACStream)")
 
-            guard let url = URL(string: streamURL) else {
+            guard let url = URL(string: streamURL), AnonymousNetwork.allows(url) else {
                 throw DownloadError.invalidStreamURL
             }
 
@@ -606,8 +606,6 @@ extension DownloadManager {
                     } else if ReturnCode.isCancel(rc) {
                         finish(.failure(CancellationError()))
                     } else {
-                        let output = session?.getOutput() ?? "unknown"
-                        Log.downloadManager.debug("FFmpeg output: \(output)")
                         finish(.failure(NSError(
                             domain: "DownloadManager",
                             code: -1,
@@ -615,7 +613,7 @@ extension DownloadManager {
                         )))
                     }
                 },
-                withLogCallback: nil,
+                withLogCallback: { _ in },
                 withStatisticsCallback: { statistics in
                     guard let statistics, let onSize else { return }
                     onSize(Int64(statistics.getSize()))

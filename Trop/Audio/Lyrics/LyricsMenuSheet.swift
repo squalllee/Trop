@@ -15,7 +15,6 @@ struct LyricsMenuSheet: View {
 
     @State private var showOffsetEditor = false
     @State private var showEditSheet = false
-    @State private var showSearchSheet = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -73,14 +72,6 @@ struct LyricsMenuSheet: View {
         .sheet(isPresented: $showEditSheet) {
             EditLyricsSheet(videoId: np.videoId ?? "", songTitle: np.title)
         }
-        .sheet(isPresented: $showSearchSheet) {
-            SearchLyricsSheet(
-                videoId: np.videoId ?? "",
-                defaultTitle: np.title,
-                defaultArtist: np.displayArtist,
-                duration: np.duration
-            )
-        }
     }
 
     // MARK: - Actions (Edit / Refetch / Search / Copy)
@@ -89,12 +80,6 @@ struct LyricsMenuSheet: View {
         HStack(spacing: 1) {
             actionButton(icon: "square.and.pencil", label: "Edit") {
                 showEditSheet = true
-            }
-            actionButton(icon: "arrow.triangle.2.circlepath", label: "Refetch") {
-                refetchLyrics()
-            }
-            actionButton(icon: "magnifyingglass", label: "Search") {
-                showSearchSheet = true
             }
             actionButton(icon: "doc.on.doc", label: "Copy") {
                 copyLyrics()
@@ -119,12 +104,6 @@ struct LyricsMenuSheet: View {
         }
         .buttonStyle(.plain)
         .background(Color(.secondarySystemGroupedBackground))
-    }
-
-    private func refetchLyrics() {
-        guard let videoId = np.videoId else { return }
-        dismiss()
-        Task { await LyricsService.shared.refetch(videoId: videoId) }
     }
 
     private func copyLyrics() {
@@ -411,161 +390,3 @@ struct EditLyricsSheet: View {
     }
 }
 
-// MARK: - Search Lyrics
-
-/// Query editor + provider results list, mirroring Metrolist's search dialog
-/// and ListDialog (2-line previews, provider caption, sync badge).
-struct SearchLyricsSheet: View {
-    let videoId: String
-    let defaultTitle: String
-    let defaultArtist: String
-    let duration: TimeInterval
-
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-
-    @State private var titleField = ""
-    @State private var results: [LyricsManager.LyricSearchResult] = []
-    @State private var isSearching = false
-    @State private var hasSearched = false
-    @State private var expandedResultID: LyricsManager.LyricSearchResult.ID?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    TextField("Song title — e.g. Adele - Hello", text: $titleField)
-
-                    HStack(spacing: 16) {
-                        Button("Cancel") { dismiss() }
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Search Online") { searchOnline() }
-                        Button("Search") { search() }
-                            .fontWeight(.semibold)
-                    }
-                    .buttonStyle(.borderless)
-                }
-
-                if isSearching {
-                    Section {
-                        HStack {
-                            Spacer()
-                            ProgressView()
-                            Spacer()
-                        }
-                        .padding(.vertical, 24)
-                    }
-                } else if hasSearched && !results.isEmpty {
-                    Section("Results") {
-                        ForEach(results) { result in
-                            resultRow(result)
-                        }
-                    }
-                } else if hasSearched {
-                    Section {
-                        Text("Lyrics not found")
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-            }
-            .navigationTitle("Search")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .appSheetChrome([.large])
-        .onAppear {
-            titleField = defaultTitle
-        }
-    }
-
-    private func resultRow(_ result: LyricsManager.LyricSearchResult) -> some View {
-        let isExpanded = expandedResultID == result.id
-        return Button {
-            select(result)
-        } label: {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(result.previewText)
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                        .lineLimit(isExpanded ? nil : 2)
-                    HStack(spacing: 4) {
-                        Text(result.providerName)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        if result.isSynced {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                Spacer()
-                Button {
-                    expandedResultID = isExpanded ? nil : result.id
-                } label: {
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private func search() {
-        // The title usually carries the artist ("Adele - Hello"); split it off
-        // when present, otherwise fall back to the track's own artist.
-        let raw = titleField.trimmingCharacters(in: .whitespacesAndNewlines)
-        var queryTitle = raw
-        var queryArtist = defaultArtist
-        if let range = raw.range(of: " - ") {
-            let left = String(raw[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
-            let right = String(raw[range.upperBound...]).trimmingCharacters(in: .whitespaces)
-            if !left.isEmpty, !right.isEmpty {
-                queryArtist = left
-                queryTitle = right
-            }
-        }
-        guard !queryTitle.isEmpty else { return }
-
-        isSearching = true
-        hasSearched = false
-        results = []
-        Task {
-            let query = LyricsQuery(
-                title: queryTitle,
-                artist: queryArtist,
-                album: nil,
-                duration: duration,
-                videoId: nil
-            )
-            results = await LyricsManager.shared.searchAll(query: query)
-            isSearching = false
-            hasSearched = true
-        }
-    }
-
-    /// Opens a web search for the query, like Metrolist's ACTION_WEB_SEARCH.
-    private func searchOnline() {
-        let text = "\(titleField) lyrics".trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
-        var components = URLComponents(string: "https://www.google.com/search")
-        components?.queryItems = [URLQueryItem(name: "q", value: text)]
-        if let url = components?.url {
-            openURL(url)
-        }
-    }
-
-    private func select(_ result: LyricsManager.LyricSearchResult) {
-        let raw = LyricsParsing.serializeLines(result.lines)
-        Task {
-            await LyricsService.shared.saveCustom(videoId: videoId, rawText: raw, providerName: result.providerName)
-        }
-        dismiss()
-    }
-}

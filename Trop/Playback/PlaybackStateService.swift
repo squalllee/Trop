@@ -150,25 +150,6 @@ actor PlaybackStateService {
                 Log.playbackState.debug("Total play time incremented (+\(banked)ms)")
             }
 
-            // History beacons only count when minted by the WEB_REMIX player —
-            // VISIONOS/IOS stats URLs are accepted (204) but never recorded.
-            // recordWatchAndTime fires both stats signals from one /player
-            // fetch: api/stats/playback writes the FEmusic_history row and
-            // api/stats/watchtime carries the real play time (verified live —
-            // the watchtime beacon alone never lands in history).
-            let watchedSeconds = max(1, Int(playTimeMs / 1000))
-            Task {
-                do {
-                    try await InnerTubeClient.tropShared.recordWatchAndTime(
-                        videoId: videoId,
-                        watchedSeconds: watchedSeconds,
-                        client: .webRemix
-                    )
-                    Log.registerPlayback.notice("YTM watch recorded for \(videoId) (\(watchedSeconds)s)")
-                } catch {
-                    Log.registerPlayback.error("YTM watch record failed for \(videoId): \(error)")
-                }
-            }
         } catch {
             Log.playbackState.error("Failed to record playback: \(error)")
         }

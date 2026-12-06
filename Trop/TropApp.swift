@@ -13,13 +13,13 @@ struct TropApp: App {
     @State private var settings = SettingsStore.shared
 
     init() {
+        PrivacyCleanup.run()
         configureNuke()
         ensureDirectories()
         Log.wireSwiftyTube()
         PlayerController.registerRemoteControlSupport()
         observePlaybackSettings()
         Task { await InnerTubeClient.tropShared.syncTropLocale() }
-        Task { @MainActor in DiscordIntegration.shared.start() }
     }
 
     /// Re-applies mpv playback settings whenever the user changes the
@@ -56,6 +56,7 @@ struct TropApp: App {
         dataCache?.sizeLimit = 2 * 1024 * 1024 * 1024
 
         var config = ImagePipeline.Configuration()
+        config.dataLoader = AnonymousImageLoader()
         config.dataCache = dataCache
         config.imageCache = ImageCache(costLimit: 100 * 1024 * 1024)
 

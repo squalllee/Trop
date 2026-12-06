@@ -1,51 +1,42 @@
 {
-  "originHash" : "c3797bd9ab27a080a0d548c9bb0ed1d2973d4146212930c7844a3501db407927",
-  "pins" : [
+  "originHash": "c3797bd9ab27a080a0d548c9bb0ed1d2973d4146212930c7844a3501db407927",
+  "pins": [
     {
-      "identity" : "grdb.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/groue/GRDB.swift.git",
-      "state" : {
-        "revision" : "2cf6c756e1e5ef6901ebae16576a7e4e4b834622",
-        "version" : "6.29.3"
+      "identity": "grdb.swift",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/groue/GRDB.swift.git",
+      "state": {
+        "revision": "2cf6c756e1e5ef6901ebae16576a7e4e4b834622",
+        "version": "6.29.3"
       }
     },
     {
-      "identity" : "marquee",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SwiftUIKit/Marquee.git",
-      "state" : {
-        "revision" : "69d7b7c6c34ed41d9299cfa8406f91f529c4fef3",
-        "version" : "0.3.0"
+      "identity": "marquee",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/SwiftUIKit/Marquee.git",
+      "state": {
+        "revision": "69d7b7c6c34ed41d9299cfa8406f91f529c4fef3",
+        "version": "0.3.0"
       }
     },
     {
-      "identity" : "mpvkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mpvkit/MPVKit.git",
-      "state" : {
-        "revision" : "288527dffbc6d3e63cce147fc7b520c64a791603",
-        "version" : "1.0.0"
+      "identity": "mpvkit",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/mpvkit/MPVKit.git",
+      "state": {
+        "revision": "288527dffbc6d3e63cce147fc7b520c64a791603",
+        "version": "1.0.0"
       }
     },
     {
-      "identity" : "nuke",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kean/Nuke.git",
-      "state" : {
-        "revision" : "83e19143355b02e9261edb2323b3e1e93287ebb9",
-        "version" : "12.9.0"
-      }
-    },
-    {
-      "identity" : "swiftytube",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SwiftyMedia/SwiftyTube.git",
-      "state" : {
-        "revision" : "15bc8fc5b312422d4527918d2bc29f1ab4d51b88",
-        "version" : "0.1.2"
+      "identity": "nuke",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/kean/Nuke.git",
+      "state": {
+        "revision": "83e19143355b02e9261edb2323b3e1e93287ebb9",
+        "version": "12.9.0"
       }
     }
   ],
-  "version" : 3
+  "version": 3
 }

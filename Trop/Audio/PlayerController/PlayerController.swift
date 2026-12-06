@@ -165,7 +165,7 @@ extension PlayerController {
         thumbnailUrl: String? = nil
     ) async {
         currentLoudnessDb = loudnessDb
-        guard let url = URL(string: url) else {
+        guard let url = URL(string: url), url.isFileURL || AnonymousNetwork.allows(url) else {
             Log.player.error("Invalid URL: \(url)")
             return
         }
@@ -184,7 +184,6 @@ extension PlayerController {
             }
         }
 
-        let skipStart = await SponsorBlockIntegration.shared.preloadedStartOffset(for: videoId)
         guard NowPlaying.shared.videoId == videoId else {
             return
         }
@@ -218,10 +217,7 @@ extension PlayerController {
         setVideoCrop(.none)
 
         pendingVideoId = videoId
-        let loadStart = skipStart > 0 ? Int(skipStart.rounded(.up)) : 0
-        let loadArguments = loadStart > 0
-            ? ["loadfile", url.absoluteString, "replace", "-1", "start=\(loadStart)"]
-            : ["loadfile", url.absoluteString, "replace"]
+        let loadArguments = ["loadfile", url.absoluteString, "replace"]
         Log.player.info(
             "TRANSITION play videoId=\(videoId ?? "nil") isNewSong=\(isNewSong) muxedActive=\(muxedActive) "
                 + "url=\(url.absoluteString.prefix(80))"
@@ -247,7 +243,7 @@ extension PlayerController {
     }
 
     func seek(to time: TimeInterval, isUserAction: Bool = true) {
-        // Only user seeks cancel a sleep fade. Automatic seeks (SponsorBlock,
+        // Only user seeks cancel a sleep fade. Automatic seeks (resume,
         // resume offsets) must not abort the timer mid-fade.
         if isUserAction {
             SleepTimerController.shared.noteUserInteraction()
@@ -349,7 +345,7 @@ extension PlayerController {
 
             _ = setenv("MVK_CONFIG_LOG_LEVEL", "1", 1)
 
-            mpv_request_log_messages(mpv, "warn")
+            mpv_request_log_messages(mpv, "no")
             Self.applyMpvStartupOptions(mpv)
 
             Log.player.info("mpv initializing...")
@@ -396,7 +392,8 @@ extension PlayerController {
         mpv_set_option_string(mpv, "vo", "null")
         mpv_set_option_string(mpv, "vid", "no")
         mpv_set_option_string(mpv, "force-window", "no")
-        mpv_set_option_string(mpv, "msg-level", "all=error")
+        mpv_set_option_string(mpv, "msg-level", "all=no")
+        mpv_set_option_string(mpv, "terminal", "no")
 
         #if targetEnvironment(simulator)
         mpv_set_option_string(mpv, "hwdec", "no")

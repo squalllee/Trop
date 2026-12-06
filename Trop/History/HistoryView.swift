@@ -43,23 +43,12 @@ struct HistoryScreenView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Source", selection: $viewModel.source) {
-                ForEach(HistorySource.allCases, id: \.self) { source in
-                    Text(source.rawValue).tag(source)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-
             Group {
                 if viewModel.isLoading {
                     LoadingStateView("Loading history...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if viewModel.source == .local {
-                    localHistoryContent
                 } else {
-                    remoteHistoryContent
+                    localHistoryContent
                 }
             }
             .frame(maxHeight: .infinity)
@@ -70,21 +59,12 @@ struct HistoryScreenView: View {
             toolbarContent
         }
         .navigationBarBackButtonHidden(isSelecting)
-        .onChange(of: viewModel.source) { _, newSource in
-            if isSelecting {
-                isSelecting = false
-                selectedEvents.removeAll()
-            }
-            if newSource == .remote {
-                Task { await viewModel.loadRemote() }
-            }
-        }
         .task { await viewModel.load() }
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        if viewModel.source == .local && !displayableSections.isEmpty {
+        if !displayableSections.isEmpty {
             if isSelecting {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
@@ -219,57 +199,6 @@ struct HistoryScreenView: View {
                 }
             }
         }
-    }
-
-    // MARK: - Remote
-
-    private var remoteHistoryContent: some View {
-        Group {
-            if viewModel.isRemoteLoading {
-                LoadingStateView("Loading history...")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.remoteError {
-                ContentUnavailableView(
-                    "Couldn't load history",
-                    systemImage: "exclamationmark.circle",
-                    description: Text(error.localizedDescription)
-                )
-            } else if viewModel.remoteSections.isEmpty {
-                ContentUnavailableView(
-                    "No History",
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text("Sign in to see your YouTube Music history.")
-                )
-            } else {
-                remoteList
-            }
-        }
-    }
-
-    private var remoteList: some View {
-        List {
-            ForEach(viewModel.remoteSections.indices, id: \.self) { sectionIndex in
-                let section = viewModel.remoteSections[sectionIndex]
-                Section {
-                    ForEach(section.songs, id: \.videoId) { song in
-                        SongRowView(song: song, onTap: {
-                            PlaybackQueue.play(song, in: section.songs, log: Log.historyView, context: "History play")
-                        })
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                        .listRowSeparator(.hidden)
-                    }
-                } header: {
-                    Text(LocalizedStringKey(section.title))
-                        .font(.title3)
-                        .fontWeight(.bold)
-                        .foregroundColor(.primary)
-                        .textCase(nil)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .miniPlayerTracksScroll()
     }
 
 }

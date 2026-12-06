@@ -71,55 +71,7 @@ actor LyricsService {
         if let flight = inFlight[videoId] {
             return try await flight.value.lines
         }
-        guard let query = await resolveQuery(videoId: videoId) else {
-            await updateAvailability(videoId: videoId, available: false)
-            throw LyricsError.notFound
-        }
-        let flight = Task<FetchResult, Error> {
-            let (lines, providerName) = try await LyricsManager.shared.fetchLyricsReturningProvider(query: query)
-            return FetchResult(lines: lines, providerName: providerName)
-        }
-        let token = UUID()
-        inFlight[videoId] = flight
-        inFlightToken[videoId] = token
-        do {
-            let result = try await flight.value
-            if inFlightToken[videoId] == token {
-                inFlight.removeValue(forKey: videoId)
-                inFlightToken.removeValue(forKey: videoId)
-            }
-            // Only cache successful lookups — empty results should be retried later
-            // since lyrics can be matched/published after playback starts.
-            if !result.lines.isEmpty {
-                cache[videoId] = result.lines
-                if let provider = result.providerName {
-                    providerNames[videoId] = provider
-                }
-            }
-            await updateAvailability(videoId: videoId, available: !result.lines.isEmpty, providerName: result.providerName)
-            // Lyrics may finish after LyricsView's initial task. Notify the
-            // view once for this network result; cached reads do not notify,
-            // so this cannot create a reload loop.
-            if !result.lines.isEmpty {
-                await MainActor.run {
-                    LyricsState.shared.refreshToken += 1
-                    NotificationCenter.default.post(
-                        name: .tropLyricsDidUpdate,
-                        object: videoId
-                    )
-                }
-            }
-            return result.lines
-        } catch {
-            if inFlightToken[videoId] == token {
-                inFlight.removeValue(forKey: videoId)
-                inFlightToken.removeValue(forKey: videoId)
-            }
-            if !(error is CancellationError) {
-                await updateAvailability(videoId: videoId, available: false)
-            }
-            throw error
-        }
+        throw LyricsError.notFound
     }
 
     // MARK: - Manual Manipulations (edit / refetch / search selection / copy)

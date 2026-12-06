@@ -23,15 +23,7 @@ enum SyncBridge {
         )
     }
 
-    static func checkAndSyncIfStale() async {
-        await incremental.checkAndSyncIfStale(options: options) {
-            await LikeStore.shared.refresh()
-        }
-    }
+    static func checkAndSyncIfStale() async {}
+    static func forceFullSync() async {}
 
-    static func forceFullSync() async {
-        await incremental.forceFullSync(options: options) {
-            await LikeStore.shared.refresh()
-        }
-    }
 }

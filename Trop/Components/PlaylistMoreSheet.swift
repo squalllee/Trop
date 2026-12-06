@@ -28,15 +28,6 @@ struct PlaylistMoreSheet: View {
                 }
                 Divider()
                 MenuRow(
-                    icon: "arrow.triangle.2.circlepath",
-                    title: "Sync",
-                    subtitle: "Sync this playlist with YouTube Music"
-                ) {
-                    onSync?()
-                    dismiss()
-                }
-                Divider()
-                MenuRow(
                     icon: "list.bullet",
                     title: "Add to Queue",
                     subtitle: "Add to the end of the queue"

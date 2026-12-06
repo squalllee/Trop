@@ -17,7 +17,7 @@ enum Log {
     static func make(
         _ category: String,
         file: String,
-        writesToDisk: Bool = true,
+        writesToDisk: Bool = false,
         redact: Bool = true
     ) -> AppLogger {
         AppLogger(
@@ -29,19 +29,7 @@ enum Log {
     }
 
     static func wireSwiftyTube() {
-        guard SwiftyTubeLog.handler == nil else { return }
-        SwiftyTubeLog.handler = { message, level in
-            let log = Log.make("SwiftyTube", file: "swiftytube")
-            switch level {
-            case .debug:
-                log.debug(message)
-            case .info:
-                log.info(message)
-            case .notice:
-                log.notice(message)
-            case .error:
-                log.error(message)
-            }
-        }
+        SwiftyTubeLog.handler = { _, _ in }
     }
+
 }

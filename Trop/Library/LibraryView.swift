@@ -101,8 +101,6 @@ struct LibraryView: View {
             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showCreateDialog)
             .task {
                 await loadContent()
-                await accountState.restoreSession()
-                await accountState.fetchAccountInfo()
                 Task {
                     await SyncBridge.forceFullSync()
                     await loadContent()
@@ -449,7 +447,6 @@ struct CreatePlaylistDialog: View {
     let onCreated: () async -> Void
 
     @State private var name = ""
-    @State private var syncWithYouTube = false
     @State private var isCreating = false
     @State private var error: Error?
     @FocusState private var isFocused: Bool
@@ -478,28 +475,6 @@ struct CreatePlaylistDialog: View {
                 .autocorrectionDisabled()
                 .padding(.horizontal, 24)
                 .padding(.bottom, 20)
-
-            // Sync toggle
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sync playlist")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    Text("Syncs with your YouTube Music account. This cannot be changed later.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .lineLimit(2)
-                }
-
-                Spacer(minLength: 12)
-
-                Toggle("", isOn: $syncWithYouTube)
-                    .labelsHidden()
-                    .tint(settings.accentColor)
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 20)
 
             if let error {
                 HStack(spacing: 8) {
@@ -581,9 +556,7 @@ struct CreatePlaylistDialog: View {
 
     private func createPlaylist() async throws {
         let title = name.trimmingCharacters(in: .whitespaces)
-        if syncWithYouTube {
-            _ = try await SyncBridge.mutations.createPlaylist(title: title)
-        } else {
+        do {
             let id = UUID().uuidString
             let entity = PlaylistEntity(
                 id: id,

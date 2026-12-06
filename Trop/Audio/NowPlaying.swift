@@ -266,7 +266,6 @@ final class NowPlaying {
         startTimer()
         loadThumbnail(videoId: videoId, thumbnailUrl: thumbnailUrl)
         preloadNextTrack()
-        CanvasPrefetch.request(videoId: videoId, title: title, artist: self.artist, album: album)
     }
 
     /// Convenience pushing a `SongItem`'s metadata into the player state.
@@ -300,7 +299,6 @@ final class NowPlaying {
         }
         if let duration, duration > 0 { self.duration = duration }
         if thumbnailUrl != nil { loadThumbnail(videoId: videoId, thumbnailUrl: thumbnailUrl) }
-        CanvasPrefetch.request(videoId: videoId, title: self.title, artist: displayArtist, album: albumTitle)
     }
 
     /// Records video availability: the watchable-video verdict comes from
@@ -444,7 +442,6 @@ final class NowPlaying {
     private func preloadNextTrack() {
         guard hasNext else { return }
         let nextId = queueSongs[queueIndex + 1].videoId
-        SponsorBlockIntegration.shared.warm(for: nextId)
         loggedTask(Log.nowPlaying, "Pre-resolve failed") {
             _ = try await PlaybackManager.shared.resolve(videoId: nextId)
             Log.nowPlaying.debug("Pre-resolved next track: \(nextId)")
@@ -469,7 +466,6 @@ final class NowPlaying {
         currentTime = PlayerController.shared.currentTime
         duration = PlayerController.shared.duration
         PlayerController.shared.updateNowPlayingProgress()
-        SponsorBlockIntegration.shared.tick()
         if let videoId, duration >= 600 || musicVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" {
             let vid = videoId
             let pos = currentTime
