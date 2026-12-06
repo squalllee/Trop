@@ -9,6 +9,10 @@ public enum AnonymousNetwork {
         return roots.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
+    public static func allowsEndpoint(_ endpoint: String) -> Bool {
+        ["browse", "search", "next", "player", "music/get_queue", "music/get_search_suggestions"].contains(endpoint)
+    }
+
     public static func validate(_ url: URL?) throws {
         guard let url, allows(url) else { throw URLError(.unsupportedURL) }
     }

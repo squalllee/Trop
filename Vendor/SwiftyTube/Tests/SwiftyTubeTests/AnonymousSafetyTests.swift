@@ -36,6 +36,13 @@ final class AnonymousSafetyTests: XCTestCase {
         XCTAssertNil(configuration.urlCredentialStorage)
     }
 
+    func testAnonymousSearchAndQueueEndpointsRemainAvailable() {
+        for endpoint in ["browse", "search", "next", "player", "music/get_queue", "music/get_search_suggestions"] {
+            XCTAssertTrue(AnonymousNetwork.allowsEndpoint(endpoint))
+        }
+        XCTAssertFalse(AnonymousNetwork.allowsEndpoint("account/account_menu"))
+    }
+
     func testAccountMutationAndStatisticsEndpointsAreRejected() async {
         let client = InnerTubeClient(config: .music)
         for endpoint in ["account/account_menu", "playlist/create", "browse/edit_playlist", "like/like", "feedback", "api/stats/playback", "api/stats/watchtime", "att/get"] {

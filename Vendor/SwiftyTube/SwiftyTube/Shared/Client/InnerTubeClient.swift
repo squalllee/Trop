@@ -212,7 +212,7 @@ public actor InnerTubeClient {
         client: YouTubeClient?,
         retryPolicy: RetryPolicy = .innerTube
     ) async throws -> Data {
-        guard ["browse", "search", "next", "player"].contains(endpoint) else {
+        guard AnonymousNetwork.allowsEndpoint(endpoint) else {
             throw InnerTubeError.invalidResponse
         }
         let client = client ?? config.defaultClient

@@ -24,7 +24,7 @@ SwiftUI navigation, anonymous search/browse/stream resolution, background audio,
 
 Xcode links `Vendor/SwiftyTube` as a local package, rather than fetching the original authentication-capable package. Its original license and source attribution remain intact.
 
-Only `browse`, `search`, `next` and `player` InnerTube POST endpoints pass the transport gate. Account, write and statistics endpoints fail before transport. Authentication arguments cannot restore a session; credential fields decode to empty/nil. An anonymous visitor ID may live in memory for the current run and is sent to YouTube for service compatibility.
+Only anonymous `browse`, `search`, `next`, `player`, `music/get_queue` and `music/get_search_suggestions` InnerTube POST endpoints pass the transport gate. Account, write and statistics endpoints fail before transport. Authentication arguments cannot restore a session; credential fields decode to empty/nil. An anonymous visitor ID may live in memory for the current run and is sent to YouTube for service compatibility.
 
 YouTube API/player JavaScript/BotGuard traffic and media/artwork hosts remain necessary: HTTPS under `youtube.com`, `googlevideo.com`, `ytimg.com`, `googleusercontent.com` and `ggpht.com`. Host checks use exact or dot-delimited suffix matching, reject userinfo and nonstandard ports. Library URLSession and Nuke image sessions use ephemeral storage and reject redirects outside this boundary. Hidden cipher and PoToken WebViews use nonpersistent stores and a restrictive Content Security Policy that blocks network connections/subresources; they still execute YouTube-supplied JavaScript. External GitHub/About links and OS share sheets require an explicit user action.
 
