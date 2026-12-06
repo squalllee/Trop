@@ -40,6 +40,18 @@ public actor InnerTubeClient {
         self.decoder = decoder
     }
 
+    #if DEBUG
+    /// Isolated URLProtocol transport for offline tests; absent from release builds.
+    init(config: SwiftyTubeConfig, auth: AuthState, testSession: URLSession) {
+        self.config = config
+        self.auth = auth
+        self.session = testSession
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        self.decoder = decoder
+    }
+    #endif
+
     // MARK: - Auth
 
     /// Explicit app-owned sessions only; no Cookie jar or background renewal.
