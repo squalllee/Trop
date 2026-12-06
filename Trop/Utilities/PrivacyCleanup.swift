@@ -16,5 +16,6 @@ enum PrivacyCleanup {
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         try? FileManager.default.removeItem(at: documents.appendingPathComponent("Debug", isDirectory: true))
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("sync-debug", isDirectory: true))
     }
 }

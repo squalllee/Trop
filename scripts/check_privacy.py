@@ -14,13 +14,13 @@ def check(condition, message):
     assert condition, message
     checks += 1
 
-for removed in ["Auth", "Canvas", "Discord", "SponsorBlock", "Audio/Comments"]:
+for removed in ["Canvas", "Discord", "SponsorBlock", "Audio/Comments"]:
     check(not (APP / removed).exists(), f"Removed module returned: {removed}")
 
 runtime = "\n".join(p.read_text(encoding="utf-8") for base in [APP, DEP] for p in base.rglob("*.swift"))
 for name in ["CookieStore", "LoginWebView", "SessionImporter", "SessionTokenRefresher", "CookieHarvest", "LoginWebviewHarvest", "SpotifyAuthWebView", "CanvasVideoView", "SponsorBlockIntegration", "DiscordIntegration", "recordWatchAndTime", "DebugLogStore", "CommentsSheet", "CommentsService", "showComments"]:
-    check(name not in runtime, f"Forbidden runtime symbol: {name}")
-for host in ["accounts.google.com", "spotify.com", "spotifycdn.com", "discord.com", "sponsor.ajay.app", "lrclib.net", "genius.com", "music.163.com", "kugou.com", "musixmatch.com", "boidu.dev", "paxsenix.org", "lrc.red", "simpmusic.org", "raw.githubusercontent.com"]:
+    check(re.search(r"\b" + re.escape(name) + r"\b", runtime) is None, f"Forbidden runtime symbol: {name}")
+for host in ["spotify.com", "spotifycdn.com", "discord.com", "sponsor.ajay.app", "lrclib.net", "genius.com", "music.163.com", "kugou.com", "musixmatch.com", "boidu.dev", "paxsenix.org", "lrc.red", "simpmusic.org", "raw.githubusercontent.com"]:
     check(host not in runtime, f"Forbidden runtime host: {host}")
 
 project = (ROOT / "Trop.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
@@ -40,7 +40,7 @@ check("audio" in info["UIBackgroundModes"], "Background playback removed")
 check("CFBundleURLTypes" not in info, "Obsolete OAuth callback")
 check((APP / "Settings/EqualizerView.swift").exists(), "Equalizer removed")
 check("MPRemoteCommandCenter" in runtime, "Lock screen commands removed")
-check("syncWithYouTube" not in runtime and 'Button("Login")' not in runtime, "Account UI returned")
+check("syncWithYouTube" not in runtime, "Remote playlist creation returned")
 check("static let all: [LyricsProvider] = []" in runtime, "External lyrics providers enabled")
 check("logger.error(\"Operation failed\")" in runtime and "@autoclosure" in runtime, "Payload logging returned")
 check("SecItemDelete" in runtime, "Legacy credential cleanup missing")
@@ -48,4 +48,14 @@ check("InnerTubeClient" not in (APP / "Audio/Lyrics/LyricsService.swift").read_t
 check("connect-src 'none'" in (DEP / "Resources/po_token.html").read_text(encoding="utf-8"), "PoToken page network policy missing")
 check("GNU GENERAL PUBLIC LICENSE" in (ROOT / "LICENSE.txt").read_text(encoding="utf-8"), "GPL missing")
 check((ROOT / "Vendor/SwiftyTube/LICENSE.txt").exists(), "Dependency license missing")
+store = (APP / "Auth/GoogleSessionStore.swift").read_text(encoding="utf-8")
+check("kSecAttrAccessibleWhenUnlockedThisDeviceOnly" in store, "Keychain accessibility changed")
+check("kSecAttrSynchronizable as String: false" in store, "Session can sync through iCloud")
+check("googleSession.disabled" in store, "Persistent sign-out intent missing")
+login = (APP / "Auth/GoogleSignInView.swift").read_text(encoding="utf-8")
+check("websiteDataStore = .nonPersistent()" in login, "Login browser uses a persistent store")
+check("GoogleSessionPolicy.acceptsCookie" in login, "Unscoped Cookie collection")
+check("SessionTokenRefresher" not in runtime, "Silent session renewal returned")
+diagnostics = (DEP / "Music/Sync/PlaylistDetailService.swift").read_text(encoding="utf-8")
+check('appendingPathComponent("sync-debug"' not in diagnostics, "Account response dumps returned")
 print(f"PASS: {checks} static privacy regression checks")

@@ -10,7 +10,7 @@ public enum AnonymousNetwork {
     }
 
     public static func allowsEndpoint(_ endpoint: String) -> Bool {
-        ["browse", "search", "next", "player", "music/get_queue", "music/get_search_suggestions"].contains(endpoint)
+        ["browse", "search", "next", "player", "music/get_queue", "music/get_search_suggestions", "account/account_menu"].contains(endpoint)
     }
 
     public static func validate(_ url: URL?) throws {

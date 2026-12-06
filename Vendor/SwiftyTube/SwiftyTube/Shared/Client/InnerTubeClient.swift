@@ -17,6 +17,7 @@ public actor InnerTubeClient {
     private let decoder: JSONDecoder
 
     var auth: AuthState
+    private var sessionGeneration = 0
 
     /// Cached watch-page ytcfg for stats beacons (tokens rotate slowly).
     /// Keyed by service origin since one client only ever serves one host.
@@ -30,7 +31,7 @@ public actor InnerTubeClient {
 
     public init(config: SwiftyTubeConfig, auth: AuthState = .guest) {
         self.config = config
-        self.auth = .guest
+        self.auth = auth
 
         self.session = AnonymousNetwork.makeSession()
 
@@ -41,8 +42,19 @@ public actor InnerTubeClient {
 
     // MARK: - Auth
 
-    // Authentication is intentionally unavailable in this vendored build.
-    public func updateAuth(_ auth: AuthState) { self.auth = .guest }
+    /// Explicit app-owned sessions only; no Cookie jar or background renewal.
+    public func updateAuth(_ next: AuthState) async {
+        sessionGeneration += 1
+        let generation = sessionGeneration
+        auth = .guest
+        let tasks: [URLSessionTask] = await withCheckedContinuation { continuation in
+            session.getAllTasks { continuation.resume(returning: $0) }
+        }
+        tasks.forEach { $0.cancel() }
+        guard generation == sessionGeneration else { return }
+        sessionGeneration += 1
+        auth = next
+    }
 
     public func currentAuth() -> AuthState {
         auth
@@ -194,7 +206,9 @@ public actor InnerTubeClient {
         client: YouTubeClient?,
         retryPolicy: RetryPolicy = .innerTube
     ) async throws -> [String: Any] {
+        let generation = sessionGeneration
         let data = try await postData(endpoint: endpoint, body: body, client: client, retryPolicy: retryPolicy)
+        guard generation == sessionGeneration else { throw CancellationError() }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw InnerTubeError.decodingFailed
         }
@@ -215,6 +229,7 @@ public actor InnerTubeClient {
         guard AnonymousNetwork.allowsEndpoint(endpoint) else {
             throw InnerTubeError.invalidResponse
         }
+        let generation = sessionGeneration
         let client = client ?? config.defaultClient
         let requestID = String(UUID().uuidString.prefix(8))
         let request = RequestBuilder.buildRequest(
@@ -249,6 +264,7 @@ public actor InnerTubeClient {
                 SwiftyTubeLog.debug("[HTTP][\(requestID)] retry=\(attempt + 1) endpoint=\(endpoint) error=\(error.localizedDescription)")
             }
         )
+        guard generation == sessionGeneration else { throw CancellationError() }
         return data
     }
 

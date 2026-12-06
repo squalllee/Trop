@@ -146,21 +146,8 @@ public actor PlaylistDetailService {
     }
 
     static func dumpDiagnosticJSON(playlistId: String, json: [String: Any]) -> String? {
-        guard !json.isEmpty else { return nil }
-        do {
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-                ?? FileManager.default.temporaryDirectory
-            let dir = docs.appendingPathComponent("sync-debug", isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let stamp = Int(Date().timeIntervalSince1970) * 1000
-            let fileURL = dir.appendingPathComponent("\(playlistId)-\(stamp).json", isDirectory: false)
-            let data = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys, .prettyPrinted])
-            try data.prefix(1_048_576).write(to: fileURL, options: .atomic)
-            return fileURL.path
-        } catch {
-            SwiftyTubeLog.debug("fetchPlaylist \(playlistId): diagnostic dump failed: \(error.localizedDescription)")
-            return nil
-        }
+        // Account/library responses must never be written to diagnostic files.
+        nil
     }
 
     static func diagnoseNoShelf(in json: [String: Any]) -> String {

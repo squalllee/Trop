@@ -1,10 +1,10 @@
-name: Safe minimal validation
+name: Google login validation
 on:
   push:
-    branches: [safe-minimal]
+    branches: [google-login]
   workflow_dispatch:
 concurrency:
-  group: safe-minimal-validation
+  group: google-login-validation
   cancel-in-progress: true
 permissions:
   contents: read
@@ -46,5 +46,5 @@ jobs:
         run: bash ./build_ipa.sh
       - uses: actions/upload-artifact@v7.0.1
         with:
-          name: Trop-Safe-unsigned
+          name: Trop-Google-login-unsigned
           path: build/Trop.ipa

@@ -1,4 +1,4 @@
-# SwiftyTube vendoring record
+# Vendored SwiftyTube
 
 Source: https://github.com/SwiftyMedia/SwiftyTube
 Version: v0.1.2
@@ -6,6 +6,6 @@ Commit: 15bc8fc5b312422d4527918d2bc29f1ab4d51b88
 Author: 686udjie and contributors
 License: GPL-3.0 (LICENSE.txt)
 
-This is a modified, anonymous-only copy. Cookie import/harvesting/Keychain/session renewal and playback beacons are removed. Client auth input is ignored. Cookie jars and persistent WebView stores are disabled. Only browse/search/next/player and anonymous music queue/search-suggestion POST endpoints are enabled. URLSession redirects and image requests are limited to YouTube/media hosts. The external cipher registry and cached remote overlays are disabled; bundled configurations remain.
+This copy retains the safe-minimal restrictions and adds optional, explicitly supplied Google sessions. Only filtered YouTube session-cookie names are accepted; authenticated headers are scoped to exact YouTube InnerTube API hosts and supported client profiles. Account-menu reads are enabled; remote mutations and statistics remain blocked. Cookie import, silent renewal, cookie jars, automatic remote cipher configuration, diagnostic payload logging and response-file dumps remain unavailable. Local playlist/like changes stay local.
 
-Mutations retain local state without calling remote closures; playlist creation produces local UUIDs. Public parsers and read-only browse helpers are retained. Selected upstream parser/formatting/HLS tests remain; login/remote-mutation/live tests were removed because those contracts are intentionally unavailable. AnonymousSafetyTests covers the new boundaries and local playlist/like behavior.
+Trop's app layer owns the nonpersistent login WebView, explicit remember choice, device-only Keychain record and logout. Tests cover both anonymous behavior and opt-in credential boundaries. See the repository SECURITY_SCOPE.md.

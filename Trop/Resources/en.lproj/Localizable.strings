@@ -16,6 +16,7 @@
 "Add" = "Add";
 "Add Songs" = "Add Songs";
 "Add a comment…" = "Add a comment…";
+"Add local lyrics" = "Add local lyrics";
 "Add to Playlist" = "Add to Playlist";
 "Add to Queue" = "Add to Queue";
 "Add to the end of the queue" = "Add to the end of the queue";
@@ -29,6 +30,7 @@
 "Albums" = "Albums";
 "Albums for you" = "Albums for you";
 "All Results" = "All Results";
+"Anonymous playback" = "Anonymous playback";
 "App volume" = "App volume";
 "Appearance" = "Appearance";
 "Applies to buttons, highlights, and selected items." = "Applies to buttons, highlights, and selected items.";
@@ -171,6 +173,7 @@
 "Get new episodes for your library" = "Get new episodes for your library";
 "Get new episodes in your library" = "Get new episodes in your library";
 "GitHub" = "GitHub";
+"Google account" = "Google account";
 "Guest" = "Guest";
 "Harassment or bullying" = "Harassment or bullying";
 "Harmful or dangerous acts" = "Harmful or dangerous acts";
@@ -298,6 +301,7 @@
 "Playlist" = "Playlist";
 "Playlist name" = "Playlist name";
 "Playlists" = "Playlists";
+"Playlists and likes are stored locally." = "Playlists and likes are stored locally.";
 "Plays the looping video behind the player artwork when Spotify has one for the track." = "Plays the looping video behind the player artwork when Spotify has one for the track.";
 "Podcasts" = "Podcasts";
 "Pop" = "Pop";
@@ -322,6 +326,7 @@
 "Refetch" = "Refetch";
 "Region" = "Region";
 "Relax" = "Relax";
+"Remember sign-in on this device" = "Remember sign-in on this device";
 "Remember to keep comments respectful and follow community guidelines." = "Remember to keep comments respectful and follow community guidelines.";
 "Remove" = "Remove";
 "Remove All Downloads" = "Remove All Downloads";
@@ -329,6 +334,7 @@
 "Remove all downloads" = "Remove all downloads";
 "Remove dislike" = "Remove dislike";
 "Remove from Playlist" = "Remove from Playlist";
+"Remove saved sign-in" = "Remove saved sign-in";
 "Replies" = "Replies";
 "Reply" = "Reply";
 "Report" = "Report";
@@ -371,8 +377,10 @@
 "Shows a progress ring during long instrumental gaps" = "Shows a progress ring during long instrumental gaps";
 "Shuffle" = "Shuffle";
 "Shuffle artist" = "Shuffle artist";
+"Sign in to Google" = "Sign in to Google";
 "Sign in to report this comment." = "Sign in to report this comment.";
 "Sign in to see your YouTube Music history." = "Sign in to see your YouTube Music history.";
+"Sign out of Google" = "Sign out of Google";
 "Similar" = "Similar";
 "Similar to %@" = "Similar to %@";
 "Similar to this song" = "Similar to this song";
@@ -431,6 +439,7 @@
 "Thanks for helping keep YouTube safe." = "Thanks for helping keep YouTube safe.";
 "Theme" = "Theme";
 "Theme Mode" = "Theme Mode";
+"This app can access the sign-in session. Playlists and likes remain local." = "This app can access the sign-in session. Playlists and likes remain local.";
 "This can't be undone." = "This can't be undone.";
 "This comment can't be edited." = "This comment can't be edited.";
 "This permanently deletes all offline tracks from your device." = "This permanently deletes all offline tracks from your device.";
@@ -460,6 +469,7 @@
 "User Status" = "User Status";
 "V-Shape" = "V-Shape";
 "Variety" = "Variety";
+"Verifying sign-in…" = "Verifying sign-in…";
 "Version" = "Version";
 "Video ID" = "Video ID";
 "Videos" = "Videos";

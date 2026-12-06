@@ -479,5 +479,15 @@
   "Your daily discover": "你的每日发现",
   "Your recent searches will appear here.": "你最近的搜索会显示在这里。",
   "s": "秒",
-  "subscribers": "位订阅者"
+  "subscribers": "位订阅者",
+  "Remember sign-in on this device": "在此裝置保留登入",
+  "This app can access the sign-in session. Playlists and likes remain local.": "此 App 可存取登入工作階段。播放清單與喜歡的歌曲仍儲存於本機。",
+  "Verifying sign-in…": "正在驗證登入…",
+  "Sign in to Google": "登入 Google",
+  "Sign out of Google": "登出 Google",
+  "Anonymous playback": "匿名播放",
+  "Remove saved sign-in": "移除已儲存的登入",
+  "Playlists and likes are stored locally.": "播放清單與喜歡的歌曲儲存於本機。",
+  "Google account": "Google 帳號",
+  "Add local lyrics": "新增本機歌詞"
 }

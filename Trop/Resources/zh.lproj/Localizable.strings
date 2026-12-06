@@ -16,6 +16,7 @@
 "Add" = "添加";
 "Add Songs" = "添加歌曲";
 "Add a comment…" = "添加评论…";
+"Add local lyrics" = "新增本機歌詞";
 "Add to Playlist" = "添加到播放列表";
 "Add to Queue" = "添加到队列";
 "Add to the end of the queue" = "添加到队列末尾";
@@ -29,6 +30,7 @@
 "Albums" = "专辑";
 "Albums for you" = "为你推荐的专辑";
 "All Results" = "全部结果";
+"Anonymous playback" = "匿名播放";
 "App volume" = "应用音量";
 "Appearance" = "外观";
 "Applies to buttons, highlights, and selected items." = "应用于按钮、高亮和选中项目。";
@@ -171,6 +173,7 @@
 "Get new episodes for your library" = "在你的资料库中获取新剧集";
 "Get new episodes in your library" = "在你的资料库中获取新剧集";
 "GitHub" = "GitHub";
+"Google account" = "Google 帳號";
 "Guest" = "访客";
 "Harassment or bullying" = "骚扰或欺凌";
 "Harmful or dangerous acts" = "有害或危险行为";
@@ -298,6 +301,7 @@
 "Playlist" = "播放列表";
 "Playlist name" = "播放列表名称";
 "Playlists" = "播放列表";
+"Playlists and likes are stored locally." = "播放清單與喜歡的歌曲儲存於本機。";
 "Plays the looping video behind the player artwork when Spotify has one for the track." = "如果 Spotify 为歌曲提供视频，则在播放器封面后播放循环视频。";
 "Podcasts" = "播客";
 "Pop" = "流行";
@@ -322,6 +326,7 @@
 "Refetch" = "重新获取";
 "Region" = "地区";
 "Relax" = "放松";
+"Remember sign-in on this device" = "在此裝置保留登入";
 "Remember to keep comments respectful and follow community guidelines." = "请保持评论友善，并遵守社区准则。";
 "Remove" = "移除";
 "Remove All Downloads" = "移除所有下载";
@@ -329,6 +334,7 @@
 "Remove all downloads" = "移除所有下载";
 "Remove dislike" = "取消不喜欢";
 "Remove from Playlist" = "从播放列表移除";
+"Remove saved sign-in" = "移除已儲存的登入";
 "Replies" = "回复";
 "Reply" = "回复";
 "Report" = "举报";
@@ -371,8 +377,10 @@
 "Shows a progress ring during long instrumental gaps" = "在较长的纯音乐间隔期间显示进度环";
 "Shuffle" = "随机播放";
 "Shuffle artist" = "随机播放艺人歌曲";
+"Sign in to Google" = "登入 Google";
 "Sign in to report this comment." = "登录以举报此评论。";
 "Sign in to see your YouTube Music history." = "登录以查看 YouTube Music 历史记录。";
+"Sign out of Google" = "登出 Google";
 "Similar" = "相似";
 "Similar to %@" = "与 %@ 相似";
 "Similar to this song" = "与此歌曲相似";
@@ -431,6 +439,7 @@
 "Thanks for helping keep YouTube safe." = "感谢你帮助维护 YouTube 的安全。";
 "Theme" = "主题";
 "Theme Mode" = "主题模式";
+"This app can access the sign-in session. Playlists and likes remain local." = "此 App 可存取登入工作階段。播放清單與喜歡的歌曲仍儲存於本機。";
 "This can't be undone." = "此操作无法撤销。";
 "This comment can't be edited." = "无法编辑此评论。";
 "This permanently deletes all offline tracks from your device." = "这会永久删除设备上的所有离线歌曲。";
@@ -460,6 +469,7 @@
 "User Status" = "用户状态";
 "V-Shape" = "V 形";
 "Variety" = "多样";
+"Verifying sign-in…" = "正在驗證登入…";
 "Version" = "版本";
 "Video ID" = "视频 ID";
 "Videos" = "视频";

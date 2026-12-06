@@ -15,19 +15,19 @@ final class AnonymousSafetyTests: XCTestCase {
         XCTAssertEqual(request.url?.host, "music.youtube.com")
     }
 
-    func testLegacyCredentialFieldsCannotBeDecoded() throws {
-        let legacy = Data(#"{"cookies":{"SAPISID":"secret"},"sapisid":"secret","dataSyncId":"user"}"#.utf8)
-        let auth = try JSONDecoder().decode(AuthState.self, from: legacy)
-        XCTAssertTrue(auth.cookies.isEmpty)
-        XCTAssertNil(auth.sapisid)
+    func testIncompleteOrUnrelatedCookiesCannotAuthenticate() {
+        let auth = AuthState(cookies: ["SAPISID": "test", "sp_dc": "foreign", "unknown": "value"])
+        XCTAssertFalse(auth.isAuthenticated)
+        XCTAssertNil(auth.cookies["sp_dc"])
+        XCTAssertNil(auth.cookies["unknown"])
         XCTAssertNil(auth.dataSyncId)
     }
 
-    func testClientCannotRestoreSession() async {
-        let client = InnerTubeClient(config: .music, auth: AuthState(visitorData: "old"))
+    func testExplicitSessionCanBeClearedWithoutCookieJar() async {
+        let client = InnerTubeClient(config: .music, auth: AuthState(cookies: ["SAPISID": "fake", "SID": "fake"]))
         var auth = await client.currentAuth()
-        XCTAssertEqual(auth, .guest)
-        await client.updateAuth(AuthState(visitorData: "old"))
+        XCTAssertTrue(auth.isAuthenticated)
+        await client.updateAuth(.guest)
         auth = await client.currentAuth()
         XCTAssertEqual(auth, .guest)
         let configuration = await client.session.configuration
@@ -40,12 +40,12 @@ final class AnonymousSafetyTests: XCTestCase {
         for endpoint in ["browse", "search", "next", "player", "music/get_queue", "music/get_search_suggestions"] {
             XCTAssertTrue(AnonymousNetwork.allowsEndpoint(endpoint))
         }
-        XCTAssertFalse(AnonymousNetwork.allowsEndpoint("account/account_menu"))
+        XCTAssertTrue(AnonymousNetwork.allowsEndpoint("account/account_menu"))
     }
 
     func testAccountMutationAndStatisticsEndpointsAreRejected() async {
         let client = InnerTubeClient(config: .music)
-        for endpoint in ["account/account_menu", "playlist/create", "browse/edit_playlist", "like/like", "feedback", "api/stats/playback", "api/stats/watchtime", "att/get"] {
+        for endpoint in ["playlist/create", "browse/edit_playlist", "like/like", "feedback", "api/stats/playback", "api/stats/watchtime", "att/get"] {
             do {
                 _ = try await client.postData(endpoint: endpoint, body: [:], client: nil)
                 XCTFail("Forbidden endpoint was accepted: \(endpoint)")

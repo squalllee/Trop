@@ -1,42 +1,27 @@
-# Safe minimal scope
+# Google login branch scope
 
-This branch is a privacy reduction, not a certification that the app or its dependencies are vulnerability-free. Upstream Trop: `cbe202d1f763c6363df852e72c448a869c9fc1f9`. SwiftyTube: `15bc8fc5b312422d4527918d2bc29f1ab4d51b88`.
+This branch changes the anonymous-only policy at the user's explicit request. The safe-minimal branch and its original IPA remain separate. This is a privacy reduction, not a security certification.
 
-## Removed or disabled
+## Credential boundary
 
-- Google login WebView, Cookie import, Keychain session persistence, restoration and token renewal, in both Trop and the vendored SwiftyTube source.
-- Spotify Cookie/Token harvesting, profile requests and Canvas UI/preloading/storage.
-- Discord Swift/Objective-C++ bridge, SDK references, OAuth callback scheme, settings, download action and SDK-specific runtime patching.
-- SponsorBlock calls, preloading, startup seeks and settings.
-- All ten external lyric providers and their HTTP helpers, provider settings and online lyric search. Local lyric editing/romanization remain.
-- Comments and remote-history screens, remote library sync and YouTube playback/watch-time beacons. Local history is controlled by the existing privacy preferences.
-- Automatic remote cipher-registry downloads and previously cached remote overlays. Bundled configuration still loads; rotation may require a source update.
-- Diagnostic message payloads and disk debug logging. Only fixed, generic warning/error/fault events reach OSLog. mpv message output is disabled and FFmpeg callbacks discard log messages.
-- File sharing/document browser flags. The original `altstore.json` feed is removed to avoid installing an upstream build under the impression it has these changes.
+Google's login is presented in a nonpersistent WKWebView with an exact HTTPS navigation-host allowlist. The app does not read passwords or inject a JavaScript token hook. It accepts only secure cookies from youtube.com, music.youtube.com or www.youtube.com and an explicit session-cookie-name allowlist. Google-domain cookies are never copied into the app session. Cookie values are filtered for empty, oversized or header-injection content. The first incomplete redirect snapshot is not accepted; the account-menu response must identify a signed-in account.
 
-## Retained behavior
+Authentication is opt-in. Guests still send no Cookie/Authorization/account-index/bootstrap headers. Authenticated headers are added only for login-capable YouTube clients and HTTPS InnerTube paths on music.youtube.com or www.youtube.com. Generic helper, media and image sessions have no cookie jar or credential storage; their redirects strip credentials. Only read-only account/account_menu is added to the prior endpoint allowlist. Mutations, statistics beacons and remote library sync remain disabled.
 
-SwiftUI navigation, anonymous search/browse/stream resolution, background audio, system media controls, local playlists and likes, downloads, equalizer and manual lyrics. New playlist IDs are local UUIDs, including creation through the song menu. No CarPlay integration was added.
+Remember is off by default. Its Keychain item is nonsynchronizing and WhenUnlockedThisDeviceOnly, with a seven-day maximum and cookie-expiry cap. Active credentials live in memory. Logout clears the client and stream cache, pauses playback, deletes the saved record and records sign-out intent even if Keychain deletion fails. Expired credentials require another explicit sign-in; no silent Google sign-in/renewal, Cookie-file import or backup export is provided. Switching signing identities can make earlier Keychain items inaccessible.
 
-`com.squalllee.TropSafe` uses a separate app container. Startup deletes only legacy Trop-owned Keychain service entries accessible to the current signing identity and the current container's `Documents/Debug` directory; it never reads or exports credentials. It cannot clear another installed app's container, inaccessible Keychain groups, OS log archives or previously exported logs. Remove those separately if an older build was used.
+## Data minimization
 
-## Dependency and network boundary
+Diagnostic payload logs remain disabled. The library's JSON response dump writer is now disabled as well, and startup removes the current app container's legacy Debug and sync-debug folders. Account names/photos are used only to show the active account; email is not displayed or persisted. Playback tracking URLs are no longer stored in format rows. File sharing and document-browser flags remain off. Local history still follows the existing local privacy preferences.
 
-Xcode links `Vendor/SwiftyTube` as a local package, rather than fetching the original authentication-capable package. Its original license and source attribution remain intact.
+Spotify, Discord, SponsorBlock and external lyrics providers remain removed. Background audio, lock-screen controls, local playlists/likes, downloads and equalizer remain; no CarPlay code was added. All copyright notices and GPL-3.0 licenses are preserved.
 
-Only anonymous `browse`, `search`, `next`, `player`, `music/get_queue` and `music/get_search_suggestions` InnerTube POST endpoints pass the transport gate. Account, write and statistics endpoints fail before transport. Authentication arguments cannot restore a session; credential fields decode to empty/nil. An anonymous visitor ID may live in memory for the current run and is sent to YouTube for service compatibility.
+## Runtime limitations
 
-YouTube API/player JavaScript/BotGuard traffic and media/artwork hosts remain necessary: HTTPS under `youtube.com`, `googlevideo.com`, `ytimg.com`, `googleusercontent.com` and `ggpht.com`. Host checks use exact or dot-delimited suffix matching, reject userinfo and nonstandard ports. Library URLSession and Nuke image sessions use ephemeral storage and reject redirects outside this boundary. Hidden cipher and PoToken WebViews use nonpersistent stores and a restrictive Content Security Policy that blocks network connections/subresources; they still execute YouTube-supplied JavaScript. External GitHub/About links and OS share sheets require an explicit user action.
-
-Native mpv/FFmpeg handle media after initial URL validation, including their own redirects and HLS subresources; the Swift URLSession redirect delegate does not govern those native network stacks. Hidden WebView script/subresource behavior is governed by its CSP rather than that delegate and still needs runtime verification. No claim of a universal on-device firewall is made. Verify these paths with device packet capture before treating the host list as a complete observed egress inventory.
-
-Build-time downloads of MPVKit, Nuke, GRDB, Marquee and FFmpeg remain. Their full dependency trees and binary artifacts have not received a recursive security audit. GPL-3.0 and upstream attribution are preserved; building/distributing binaries also requires observing retained dependency licenses.
+Google may block the embedded sign-in flow, request MFA or change its private API. The user must perform actual login and verification on their device; no real credentials are used in automated tests. Header/domain/filter/logout tests and compilation do not prove a successful account login or playback. Native mpv/FFmpeg redirects/HLS subresources and hidden WebView behavior still require device packet capture. The explicit Google sign-in WebView loads normal Google resources outside the media URLSession policy. Retained media binaries/dependency trees are not recursively audited. Bundled-only cipher configurations may need manual updates when YouTube changes.
 
 ## Validation
 
-- `python3 scripts/check_privacy.py`: static guards for removed modules/symbols/hosts, SDK steps, sharing flags and retained background/EQ/media-control wiring.
-- `swift test --package-path Vendor/SwiftyTube`: selected upstream parser/format/HLS tests plus anonymous headers, legacy decode, session storage, endpoint rejection, host spoofing, bundled cipher loading, local playlist CRUD and local likes.
-- GitHub Actions `Safe minimal validation`: runs those checks, parses every app Swift source, validates project/plists, resolves packages and attempts an unsigned iOS build using `build_ipa.sh` on macOS.
-- Windows has no Xcode/iOS SDK. Device UI, actual playback, background/lock-screen behavior, equalizer sound, credential cleanup and network capture require an iOS device and remain unverified until explicitly recorded otherwise.
+python3 scripts/check_privacy.py checks retained exclusions, local package wiring, sharing flags, credential-store options and disabled diagnostics. swift test --package-path Vendor/SwiftyTube covers guest headers, login-host and cookie-domain spoofing, cookie-header injection, authenticated client boundaries, credential clearing, blocked remote writes/statistics, local playlist CRUD/likes, parser/format/HLS behavior and hidden cipher-page policy. CI also parses all app Swift sources, validates plists/project/package resolution, and builds an unsigned iOS IPA. Keychain and the interactive Google flow still need real-device testing.
 
-The workflow is restricted to this fork's `safe-minimal` branch. No upstream PR, upstream push, release publication or default-branch change is part of this task.
+All pushes are to squalllee/Trop:google-login. No upstream PR or upstream modification is included.

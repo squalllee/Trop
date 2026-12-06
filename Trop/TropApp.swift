@@ -44,6 +44,7 @@ struct TropApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .task { await AccountSheetState.shared.restoreIfNeeded() }
                 .preferredColorScheme(settings.preferredColorScheme)
                 .tint(settings.accentColor)
                 .environment(settings)

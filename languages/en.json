@@ -479,5 +479,15 @@
   "Your daily discover": "Your daily discover",
   "Your recent searches will appear here.": "Your recent searches will appear here.",
   "s": "s",
-  "subscribers": "subscribers"
+  "subscribers": "subscribers",
+  "Remember sign-in on this device": "Remember sign-in on this device",
+  "This app can access the sign-in session. Playlists and likes remain local.": "This app can access the sign-in session. Playlists and likes remain local.",
+  "Verifying sign-in…": "Verifying sign-in…",
+  "Sign in to Google": "Sign in to Google",
+  "Sign out of Google": "Sign out of Google",
+  "Anonymous playback": "Anonymous playback",
+  "Remove saved sign-in": "Remove saved sign-in",
+  "Playlists and likes are stored locally.": "Playlists and likes are stored locally.",
+  "Google account": "Google account",
+  "Add local lyrics": "Add local lyrics"
 }

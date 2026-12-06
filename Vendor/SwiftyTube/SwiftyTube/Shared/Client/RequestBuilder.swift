@@ -32,6 +32,14 @@ enum RequestBuilder: Sendable {
             request.setValue(visitorData, forHTTPHeaderField: "X-Goog-Visitor-Id")
         }
 
+        if auth.isAuthenticated, client.loginSupported, GoogleSessionPolicy.allowsCredentials(url),
+           let sapisid = auth.sapisid {
+            request.setValue(auth.cookies.keys.sorted().map { "\($0)=\(auth.cookies[$0]!)" }.joined(separator: "; "), forHTTPHeaderField: "Cookie")
+            request.setValue(SAPISIDAuth.authorizationHeader(sapisid: sapisid, origin: config.service.origin), forHTTPHeaderField: "Authorization")
+            request.setValue("0", forHTTPHeaderField: "X-Goog-AuthUser")
+            request.setValue("true", forHTTPHeaderField: "X-Youtube-Bootstrap-Logged-In")
+        }
+
         request.httpShouldHandleCookies = false
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         return request

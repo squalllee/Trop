@@ -42,7 +42,7 @@ extension StreamResolveProviders {
                 contentLength: info.contentLength,
                 loudnessDb: info.loudnessDb,
                 perceptualLoudnessDb: nil,
-                playbackUrl: info.playbackUrl
+                playbackUrl: nil
             ))
         }
         return providers
