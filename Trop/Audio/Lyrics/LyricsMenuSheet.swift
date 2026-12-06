@@ -389,4 +389,3 @@ struct EditLyricsSheet: View {
         }
     }
 }
-

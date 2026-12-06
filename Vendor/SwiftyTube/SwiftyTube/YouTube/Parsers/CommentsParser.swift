@@ -5,7 +5,7 @@
 //  Created by 686udjie on 12/11/2026.
 //
 
-// creds to @lawrence-millard for the initial implementation 
+// creds to @lawrence-millard for the initial implementation
 import Foundation
 
 public enum CommentsParser {

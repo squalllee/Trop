@@ -44,6 +44,8 @@ check("syncWithYouTube" not in runtime and 'Button("Login")' not in runtime, "Ac
 check("static let all: [LyricsProvider] = []" in runtime, "External lyrics providers enabled")
 check("logger.error(\"Operation failed\")" in runtime and "@autoclosure" in runtime, "Payload logging returned")
 check("SecItemDelete" in runtime, "Legacy credential cleanup missing")
+check("InnerTubeClient" not in (APP / "Audio/Lyrics/LyricsService.swift").read_text(), "Lyric metadata network calls returned")
+check("connect-src 'none'" in (DEP / "Resources/po_token.html").read_text(), "PoToken page network policy missing")
 check("GNU GENERAL PUBLIC LICENSE" in (ROOT / "LICENSE.txt").read_text(), "GPL missing")
 check((ROOT / "Vendor/SwiftyTube/LICENSE.txt").exists(), "Dependency license missing")
 print(f"PASS: {checks} static privacy regression checks")

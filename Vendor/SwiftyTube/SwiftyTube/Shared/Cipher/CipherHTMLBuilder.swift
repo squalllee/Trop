@@ -94,7 +94,8 @@ public enum CipherHTMLBuilder {
     public static func buildFileBasedHTML(playerHash: String) -> String {
         """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8">
+        <html><head>
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; img-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><meta charset="utf-8">
         <script src="base_\(playerHash).js"></script>
         <script>
         "use strict";
@@ -213,7 +214,8 @@ public enum CipherHTMLBuilder {
     private static func buildDiscoveryHtml(playerJs: String) -> String {
         """
         <!DOCTYPE html>
-        <html><head><script>
+        <html><head>
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; img-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><script>
         "use strict";
 
         function deobfuscateSig(funcName, constantArg, obfuscatedSig) {

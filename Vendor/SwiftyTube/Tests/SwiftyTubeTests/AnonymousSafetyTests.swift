@@ -71,6 +71,16 @@ final class AnonymousSafetyTests: XCTestCase {
         }
     }
 
+    func testHiddenWebViewsHaveNoNetworkPolicy() {
+        let cipherHTML = CipherHTMLBuilder.buildFileBasedHTML(playerHash: "10733253")
+        let poHTML = PoTokenGenerator.html() ?? ""
+        for html in [cipherHTML, poHTML] {
+            XCTAssertTrue(html.contains("Content-Security-Policy"))
+            XCTAssertTrue(html.contains("connect-src 'none'"))
+            XCTAssertTrue(html.contains("default-src 'none'"))
+        }
+    }
+
     func testBundledCipherConfigurationStillLoads() async {
         let store = PlayerConfigStore()
         let config = await store.config(for: "10733253")

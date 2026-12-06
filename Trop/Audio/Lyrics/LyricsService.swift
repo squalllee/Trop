@@ -40,20 +40,10 @@ actor LyricsService {
     /// label survives cache hits and is not lost after a view reload.
     private var providerNames: [String: String] = [:]
     private var customs: [String: (lines: [LyricLine], providerName: String)] = [:]
-    private var inFlight: [String: Task<FetchResult, Error>] = [:]
-    /// Identifies which task currently owns `inFlight[videoId]`, so a
-    /// cancelled lookup can't remove the replacement started by `refresh`.
-    private var inFlightToken: [String: UUID] = [:]
-
     private init() {}
 
     private static func customKey(_ videoId: String) -> String { "lyrics.custom.\(videoId)" }
     private static func customProviderKey(_ videoId: String) -> String { "lyrics.customProvider.\(videoId)" }
-
-    private struct FetchResult: Sendable {
-        let lines: [LyricLine]
-        let providerName: String?
-    }
 
     func fetchLyrics(videoId: String) async throws -> [LyricLine] {
         if let custom = customEntry(for: videoId) {
@@ -67,9 +57,6 @@ actor LyricsService {
                 providerName: providerNames[videoId]
             )
             return cached
-        }
-        if let flight = inFlight[videoId] {
-            return try await flight.value.lines
         }
         throw LyricsError.notFound
     }
@@ -120,31 +107,6 @@ actor LyricsService {
         }
     }
 
-    /// Re-fetches from providers; replaces any manual override with the fresh
-    /// result (explicit user intent), like Metrolist's refetchLyrics.
-    func refetch(videoId: String) async {
-        cache.removeValue(forKey: videoId)
-        func signalReload() {
-            Task { await MainActor.run { LyricsState.shared.refreshToken += 1 } }
-        }
-        guard let query = await resolveQuery(videoId: videoId),
-              let (fetchedLines, fetchedProvider) = try? await LyricsManager.shared.fetchLyricsReturningProvider(query: query),
-              !fetchedLines.isEmpty else {
-            await updateAvailability(videoId: videoId, available: false)
-            signalReload()
-            return
-        }
-        cache[videoId] = fetchedLines
-        providerNames[videoId] = fetchedProvider ?? "Manual"
-        let raw = LyricsParsing.serializeLines(fetchedLines)
-        let provider = fetchedProvider ?? "Manual"
-        customs[videoId] = (fetchedLines, provider)
-        UserDefaults.standard.set(raw, forKey: Self.customKey(videoId))
-        UserDefaults.standard.set(provider, forKey: Self.customProviderKey(videoId))
-        await updateAvailability(videoId: videoId, available: true, providerName: provider)
-        signalReload()
-    }
-
     private func customEntry(for videoId: String) -> (lines: [LyricLine], providerName: String)? {
         if let entry = customs[videoId] { return entry }
         guard let raw = UserDefaults.standard.string(forKey: Self.customKey(videoId)) else { return nil }
@@ -167,9 +129,6 @@ actor LyricsService {
     /// and duration metadata. A first lookup may have started from stale queue
     /// metadata before the player response arrived.
     func refresh(videoId: String) async {
-        inFlight[videoId]?.cancel()
-        inFlight.removeValue(forKey: videoId)
-        inFlightToken.removeValue(forKey: videoId)
         cache.removeValue(forKey: videoId)
         providerNames.removeValue(forKey: videoId)
         _ = try? await fetchLyrics(videoId: videoId)
@@ -190,131 +149,4 @@ actor LyricsService {
         }
     }
 
-    private func resolveQuery(videoId: String) async -> LyricsQuery? {
-        let info = await MainActor.run {
-            let np = NowPlaying.shared
-            return (
-                title: np.title,
-                artist: np.displayArtist,
-                album: np.albumTitle.isEmpty ? nil : np.albumTitle,
-                duration: np.duration,
-                currentId: np.videoId,
-                queue: np.queueSongs
-            )
-        }
-
-        let (npTitle, npArtist, npAlbum, npDuration, currentId, queue) = info
-
-        let title: String
-        let artist: String
-        let album: String?
-        let duration: TimeInterval
-
-        if currentId == videoId, !npTitle.isEmpty, !npArtist.isEmpty {
-            title = npTitle
-            artist = npArtist
-            album = npAlbum
-            duration = npDuration
-        } else if let song = queue.first(where: { $0.videoId == videoId }) {
-            title = song.title
-            artist = song.artists.map(\.name).joined(separator: ", ")
-            album = song.album?.isEmpty == false ? song.album : nil
-            let dur = song.duration > 0 ? song.duration : (DurationCache.get(videoId) ?? 0)
-            duration = TimeInterval(dur)
-        } else {
-            return nil
-        }
-
-        guard !title.isEmpty, !artist.isEmpty else { return nil }
-        let cleaned = cleanQuery(title: title, artist: artist, album: album)
-        return LyricsQuery(
-            title: cleaned.title,
-            artist: cleaned.artist,
-            album: cleaned.album,
-            duration: duration > 0 ? duration : 0,
-            videoId: videoId
-        )
-    }
-
-    private struct CleanedQuery {
-        let title: String
-        let artist: String
-        let album: String?
-    }
-
-    private func cleanQuery(title: String, artist: String, album: String?) -> CleanedQuery {
-        let (extractedTitle, extractedArtist) = Self.extractArtistTitle(from: title, channelArtist: artist)
-        let cleanedTitle = Self.cleanTitle(extractedTitle)
-        let cleanedArtist = Self.cleanArtist(extractedArtist ?? artist)
-        let cleanedAlbum = album.map { Self.cleanAlbum($0) }
-        return CleanedQuery(title: cleanedTitle, artist: cleanedArtist, album: cleanedAlbum)
-    }
-
-    private static func extractArtistTitle(from rawTitle: String, channelArtist: String) -> (title: String, artist: String?) {
-        guard isChannelLike(channelArtist) else { return (rawTitle, nil) }
-        let separators = [" - ", " – ", " — "]
-        for sep in separators {
-            if let range = rawTitle.range(of: sep) {
-                let left = String(rawTitle[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
-                let right = String(rawTitle[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !left.isEmpty, !right.isEmpty else { break }
-                // left = real artist, right = real title
-                return (right, left)
-            }
-        }
-        return (rawTitle, nil)
-    }
-
-    private static func isChannelLike(_ name: String) -> Bool {
-        let lower = name.lowercased()
-        guard !lower.isEmpty else { return false }
-        let channelWords = ["music", "channel", "official", "records", "record",
-                           "tv", "studio", "entertainment", "4k", "中文", "古风",
-                           "chinese", "ort", "ehp", "vip", "lyrics", "mv",
-                           "topic", "vevo", "remix", "dj", "radio"]
-        return channelWords.contains(where: { lower.contains($0) })
-    }
-
-    private static func cleanTitle(_ raw: String) -> String {
-        var s = raw
-        s = s.replacingOccurrences(of: #"【[^】]*】"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"「[^」]*」"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"『[^』]*』"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
-        // Only remove a trailing video/lyrics decorator. Searching for `mv`
-        // anywhere corrupts perfectly valid titles such as “Move”.
-        s = s.replacingOccurrences(
-            of: #"(?i)\s*(?:\||♪|\b(?:official(?:\s+(?:music\s+)?video|audio|lyrics?)?|lyrics?|歌詞|歌词|動態|动态)\b).*$"#,
-            with: "",
-            options: .regularExpression
-        )
-        return s.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func cleanArtist(_ raw: String) -> String {
-        let parts = raw
-            .components(separatedBy: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .map { part -> String in
-                var p = part
-                if let range = p.range(of: " - ") {
-                    p = String(p[..<range.lowerBound])
-                }
-                p = p.replacingOccurrences(of: " - Topic", with: "")
-                p = p.replacingOccurrences(of: "-Topic", with: "")
-                p = p.replacingOccurrences(of: "Topic", with: "")
-                return p.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            .filter { !$0.isEmpty }
-        return parts.joined(separator: ", ")
-    }
-
-    private static func cleanAlbum(_ raw: String) -> String {
-        var s = raw
-        s = s.replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
-        return s.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
 }

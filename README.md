@@ -25,4 +25,3 @@ Upstream acknowledgements are preserved below as historical attribution; they do
 - [InnerTubeX](https://github.com/MetrolistGroup/innertubex) - eXtended InnerTube API library for Kotlin
 - [zemer-cipher](https://github.com/ZemerTeam/zemer-cipher) - YouTube cipher deobfuscation and PoToken generation
 - [Metrolist](https://github.com/MetrolistGroup/Metrolist) - YouTube Music client for Android
-

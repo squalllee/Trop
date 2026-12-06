@@ -6,6 +6,7 @@ public struct AuthState: Sendable, Hashable, Codable {
     public let sapisid: String? = nil
     public let dataSyncId: String? = nil
     public let authUserIndex: Int? = nil
+    private enum CodingKeys: String, CodingKey { case visitorData }
     public var visitorData: String?
     public init(visitorData: String? = nil) { self.visitorData = visitorData }
     public static let guest = AuthState()
