@@ -11,6 +11,11 @@ extension Notification.Name {
     static let tropLyricsDidUpdate = Notification.Name("TropLyricsDidUpdate")
 }
 
+enum LyricsError: Error, LocalizedError {
+    case notFound
+    var errorDescription: String? { "No local lyrics. Use Edit to add lyrics." }
+}
+
 struct LyricLine: Identifiable, Equatable, Sendable {
     let id = UUID()
     let text: String

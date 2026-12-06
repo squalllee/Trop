@@ -187,6 +187,12 @@ if ! grep -q "fk_libavcodec.xcframework" "$local_pbx"; then
         "$local_pbx"
 fi
 
+# CI can cache native media dependencies before attempting the app build.
+if [ "${BUILD_MEDIA_ONLY:-0}" = "1" ]; then
+    echo "Native media dependencies ready."
+    exit 0
+fi
+
 cd "$BUILD_DIR"
 
 XCODEBUILD_ACTION="${XCODEBUILD_ACTION:-build}"

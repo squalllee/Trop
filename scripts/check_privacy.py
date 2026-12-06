@@ -18,7 +18,7 @@ for removed in ["Auth", "Canvas", "Discord", "SponsorBlock", "Audio/Comments"]:
     check(not (APP / removed).exists(), f"Removed module returned: {removed}")
 
 runtime = "\n".join(p.read_text(encoding="utf-8") for base in [APP, DEP] for p in base.rglob("*.swift"))
-for name in ["CookieStore", "LoginWebView", "SessionImporter", "SessionTokenRefresher", "CookieHarvest", "LoginWebviewHarvest", "SpotifyAuthWebView", "CanvasVideoView", "SponsorBlockIntegration", "DiscordIntegration", "recordWatchAndTime", "DebugLogStore"]:
+for name in ["CookieStore", "LoginWebView", "SessionImporter", "SessionTokenRefresher", "CookieHarvest", "LoginWebviewHarvest", "SpotifyAuthWebView", "CanvasVideoView", "SponsorBlockIntegration", "DiscordIntegration", "recordWatchAndTime", "DebugLogStore", "CommentsSheet", "CommentsService", "showComments"]:
     check(name not in runtime, f"Forbidden runtime symbol: {name}")
 for host in ["accounts.google.com", "spotify.com", "spotifycdn.com", "discord.com", "sponsor.ajay.app", "lrclib.net", "genius.com", "music.163.com", "kugou.com", "musixmatch.com", "boidu.dev", "paxsenix.org", "lrc.red", "simpmusic.org", "raw.githubusercontent.com"]:
     check(host not in runtime, f"Forbidden runtime host: {host}")
