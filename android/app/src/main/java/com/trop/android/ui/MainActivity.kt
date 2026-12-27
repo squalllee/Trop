@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
 import android.view.View
@@ -12,6 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -19,6 +22,7 @@ import com.trop.android.R
 import com.trop.android.TropApp
 import com.trop.android.data.SettingsStore
 import com.trop.android.data.Song
+import com.trop.android.playback.PlaybackQueue
 import com.trop.android.playback.TropPlaybackService
 
 class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
@@ -26,6 +30,7 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
     private var playbackService: TropPlaybackService? = null
     private var serviceBound = false
 
+    private lateinit var mainRoot: LinearLayout
     private lateinit var miniPlayer: LinearLayout
     private lateinit var miniArt: ImageView
     private lateinit var miniTitle: TextView
@@ -52,12 +57,14 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        mainRoot = findViewById(R.id.mainRoot)
         toolbarTitle = findViewById(R.id.toolbarTitle)
         miniPlayer = findViewById(R.id.miniPlayer)
         miniArt = findViewById(R.id.miniArt)
         miniTitle = findViewById(R.id.miniTitle)
         miniArtist = findViewById(R.id.miniArtist)
         miniPlayPause = findViewById(R.id.miniPlayPause)
+        miniTitle.isSelected = true
 
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -77,6 +84,7 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
             playbackService?.skipNext()
         }
 
+        // Matches iOS ContentView.swift 4-tab order: Home / Library / Explore / Search
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -85,14 +93,19 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
                     showFragment(HomeFragment())
                     true
                 }
-                R.id.nav_search -> {
-                    toolbarTitle.setText(R.string.nav_search)
-                    showFragment(SearchFragment())
-                    true
-                }
                 R.id.nav_library -> {
                     toolbarTitle.setText(R.string.nav_library)
                     showFragment(LibraryFragment())
+                    true
+                }
+                R.id.nav_explore -> {
+                    toolbarTitle.setText(R.string.nav_explore)
+                    showFragment(ExploreFragment())
+                    true
+                }
+                R.id.nav_search -> {
+                    toolbarTitle.setText(R.string.nav_search)
+                    showFragment(SearchFragment())
                     true
                 }
                 else -> false
@@ -126,7 +139,7 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
     }
 
     fun enqueueSong(song: Song) {
-        com.trop.android.playback.PlaybackQueue.enqueue(song)
+        PlaybackQueue.enqueue(song)
     }
 
     override fun onPlaybackStateChanged(
@@ -148,6 +161,28 @@ class MainActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener {
             .load(song.thumbnailUrl)
             .placeholder(R.drawable.ic_music_note)
             .into(miniArt)
+    }
+
+    override fun onAccentColorChanged(color: Int) {
+        if (!TropApp.instance.settings.dynamicAccentEnabled) return
+        val baseBg = if (TropApp.instance.settings.themeMode == SettingsStore.THEME_LIGHT) {
+            ContextCompat.getColor(this, R.color.trop_bg_light)
+        } else {
+            ContextCompat.getColor(this, R.color.trop_bg_dark)
+        }
+        val tinted = Color.argb(32, Color.red(color), Color.green(color), Color.blue(color))
+        mainRoot.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(blendColors(baseBg, tinted), baseBg)
+        )
+    }
+
+    private fun blendColors(base: Int, overlay: Int): Int {
+        val a = Color.alpha(overlay) / 255f
+        val r = (Color.red(base) * (1 - a) + Color.red(overlay) * a).toInt()
+        val g = (Color.green(base) * (1 - a) + Color.green(overlay) * a).toInt()
+        val b = (Color.blue(base) * (1 - a) + Color.blue(overlay) * a).toInt()
+        return Color.rgb(r, g, b)
     }
 
     private fun showFragment(fragment: Fragment) {

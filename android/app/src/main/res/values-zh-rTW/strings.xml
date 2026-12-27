@@ -4,6 +4,7 @@
     <string name="nav_home">首頁</string>
     <string name="nav_search">搜尋</string>
     <string name="nav_library">媒體庫</string>
+    <string name="nav_explore">探索</string>
     <string name="settings">設定</string>
     <string name="search_hint">搜尋歌曲、專輯、播放清單…</string>
     <string name="not_playing">未在播放</string>
@@ -13,15 +14,28 @@
     <string name="downloading">下載中…</string>
     <string name="lyrics">歌詞</string>
     <string name="queue">播放佇列</string>
+    <string name="comments">留言</string>
+    <string name="no_comments">目前沒有留言</string>
+    <string name="video">影片</string>
+    <string name="no_video">找不到可播放的影片串流</string>
     <string name="no_lyrics">找不到歌詞</string>
     <string name="lyrics_from">歌詞來源：%1$s</string>
+    <string name="romanize_lyrics">羅馬拼音（韓文 / 日文假名）</string>
     <string name="sleep_timer">睡眠定時器</string>
     <string name="sleep_timer_off">關閉</string>
     <string name="sleep_timer_minutes">%1$d 分鐘</string>
+    <string name="sleep_timer_end_of_track">播完目前曲目</string>
+    <string name="sleep_timer_fade_out">淡出結束（60 秒）</string>
+    <string name="sleep_timer_finish_song">播完目前歌曲後停止</string>
+    <string name="playback_speed">播放速度</string>
     <string name="equalizer">等化器</string>
     <string name="equalizer_enable">啟用等化器</string>
     <string name="sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_desc">自動跳過非音樂片段</string>
+    <string name="dynamic_accent">動態封面主題色背景</string>
+    <string name="discord_rpc">Discord Rich Presence</string>
+    <string name="discord_token_hint">Discord Token（僅存於本機）</string>
+    <string name="spotify_canvas">Spotify Canvas</string>
     <string name="account">帳號</string>
     <string name="sign_in">登入 YouTube Music</string>
     <string name="sign_out">登出</string>
@@ -34,7 +48,7 @@
     <string name="liked_songs">喜歡的歌曲</string>
     <string name="downloads">離線下載</string>
     <string name="history">播放紀錄</string>
-    <string name="saved_playlists">收藏的播放清單</string>
+    <string name="saved_playlists">歌單</string>
     <string name="clear_downloads">清除離線下載</string>
     <string name="playback_channel_name">音樂播放</string>
     <string name="playback_channel_desc">播放控制與目前曲目資訊</string>
@@ -44,5 +58,7 @@
     <string name="added_to_queue">已加入播放佇列</string>
     <string name="saved_like">已加入喜歡的歌曲</string>
     <string name="removed_like">已從喜歡的歌曲移除</string>
-    <string name="version_info">Trop Android 5.1+（API 22）v0.1.0-lollipop</string>
+    <string name="version_info">Trop Android 5.1+（API 22）v0.2.0-lollipop</string>
+    <string name="integrations">進階整合</string>
+    <string name="save">儲存</string>
 </resources>

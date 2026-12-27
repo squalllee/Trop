@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
 import android.view.View
@@ -15,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -22,9 +25,12 @@ import com.bumptech.glide.Glide
 import com.trop.android.R
 import com.trop.android.TropApp
 import com.trop.android.data.LyricLine
+import com.trop.android.data.RepeatMode
 import com.trop.android.data.SettingsStore
+import com.trop.android.data.SleepTimerMode
 import com.trop.android.data.Song
 import com.trop.android.download.TropDownloadManager
+import com.trop.android.network.InnerTubeClient
 import com.trop.android.network.LyricsRepository
 import com.trop.android.playback.PlaybackQueue
 import com.trop.android.playback.TropPlaybackService
@@ -41,6 +47,7 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
     private var loadedLyricsSongId: String? = null
     private var currentLyricLines: List<LyricLine> = emptyList()
 
+    private lateinit var playerRoot: LinearLayout
     private lateinit var artwork: ImageView
     private lateinit var lyricsContainer: LinearLayout
     private lateinit var lyricsProviderLabel: TextView
@@ -51,9 +58,12 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
     private lateinit var seekBar: SeekBar
     private lateinit var textCurrentTime: TextView
     private lateinit var textTotalTime: TextView
+    private lateinit var btnSpeed: TextView
     private lateinit var btnPlayPause: ImageButton
     private lateinit var btnLike: ImageButton
     private lateinit var btnDownload: ImageButton
+    private lateinit var btnShuffle: ImageButton
+    private lateinit var btnRepeat: ImageButton
 
     private val lyricsAdapter = LyricsAdapter()
     private val queueAdapter = SongAdapter(
@@ -82,6 +92,7 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
 
+        playerRoot = findViewById(R.id.playerRoot)
         artwork = findViewById(R.id.playerArtwork)
         lyricsContainer = findViewById(R.id.lyricsContainer)
         lyricsProviderLabel = findViewById(R.id.lyricsProviderLabel)
@@ -92,24 +103,51 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
         seekBar = findViewById(R.id.playerSeekBar)
         textCurrentTime = findViewById(R.id.textCurrentTime)
         textTotalTime = findViewById(R.id.textTotalTime)
+        btnSpeed = findViewById(R.id.btnSpeed)
         btnPlayPause = findViewById(R.id.btnPlayPause)
         btnLike = findViewById(R.id.btnLike)
         btnDownload = findViewById(R.id.btnDownload)
+        btnShuffle = findViewById(R.id.btnShuffle)
+        btnRepeat = findViewById(R.id.btnRepeat)
+
+        titleView.isSelected = true
+        btnSpeed.text = "${TropApp.instance.settings.playbackSpeed}x"
+        updateTransportTints()
 
         recyclerLyrics.layoutManager = LinearLayoutManager(this)
         recyclerLyrics.adapter = lyricsAdapter
-
         recyclerQueue.layoutManager = LinearLayoutManager(this)
         recyclerQueue.adapter = queueAdapter
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageButton>(R.id.btnSleepTimer).setOnClickListener { showSleepTimerDialog() }
+        findViewById<ImageButton>(R.id.btnComments).setOnClickListener {
+            val song = playbackService?.getCurrentSong() ?: return@setOnClickListener
+            CommentsSheet.show(this, lifecycleScope, song.id)
+        }
+        findViewById<ImageButton>(R.id.btnVideo).setOnClickListener {
+            val song = playbackService?.getCurrentSong() ?: return@setOnClickListener
+            startActivity(
+                Intent(this, VideoPlayerActivity::class.java)
+                    .putExtra(VideoPlayerActivity.EXTRA_VIDEO_ID, song.id)
+            )
+        }
 
         btnPlayPause.setOnClickListener {
             playbackService?.let { if (it.isPlaying()) it.pause() else it.resume() }
         }
         findViewById<ImageButton>(R.id.btnNext).setOnClickListener { playbackService?.skipNext() }
         findViewById<ImageButton>(R.id.btnPrev).setOnClickListener { playbackService?.skipPrevious() }
+
+        btnShuffle.setOnClickListener {
+            PlaybackQueue.toggleShuffle()
+            updateTransportTints()
+        }
+        btnRepeat.setOnClickListener {
+            PlaybackQueue.cycleRepeatMode()
+            updateTransportTints()
+        }
+        btnSpeed.setOnClickListener { showSpeedDialog() }
 
         btnLike.setOnClickListener {
             val song = playbackService?.getCurrentSong() ?: return@setOnClickListener
@@ -121,6 +159,7 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
                 if (nextLiked) R.string.saved_like else R.string.removed_like,
                 Toast.LENGTH_SHORT
             ).show()
+            lifecycleScope.launch { InnerTubeClient.syncLikeStatus(song.id, nextLiked) }
         }
 
         btnDownload.setOnClickListener {
@@ -223,6 +262,30 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
         }
     }
 
+    override fun onAccentColorChanged(color: Int) {
+        if (!TropApp.instance.settings.dynamicAccentEnabled) return
+        val base = ContextCompat.getColor(this, R.color.trop_bg_dark)
+        val top = Color.rgb(
+            (Color.red(color) * 0.45 + Color.red(base) * 0.55).toInt(),
+            (Color.green(color) * 0.45 + Color.green(base) * 0.55).toInt(),
+            (Color.blue(color) * 0.45 + Color.blue(base) * 0.55).toInt()
+        )
+        playerRoot.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(top, base)
+        )
+    }
+
+    private fun updateTransportTints() {
+        val activeColor = ContextCompat.getColor(this, R.color.trop_accent)
+        val idleColor = ContextCompat.getColor(this, R.color.trop_text_secondary)
+        btnShuffle.setColorFilter(if (PlaybackQueue.shuffleEnabled) activeColor else idleColor)
+        btnRepeat.setColorFilter(
+            if (PlaybackQueue.repeatMode != RepeatMode.OFF) activeColor else idleColor
+        )
+        btnRepeat.alpha = if (PlaybackQueue.repeatMode == RepeatMode.ONE) 0.75f else 1.0f
+    }
+
     private fun updatePanelVisibility() {
         artwork.visibility = if (activePanel == Panel.ARTWORK) View.VISIBLE else View.GONE
         lyricsContainer.visibility = if (activePanel == Panel.LYRICS) View.VISIBLE else View.GONE
@@ -249,19 +312,40 @@ class PlayerActivity : AppCompatActivity(), TropPlaybackService.PlaybackListener
         }
     }
 
+    private fun showSpeedDialog() {
+        val speeds = floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        val labels = speeds.map { "${it}x" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.playback_speed)
+            .setItems(labels) { _, which ->
+                val speed = speeds[which]
+                TropApp.instance.settings.playbackSpeed = speed
+                playbackService?.applyPlaybackSpeed(speed)
+                btnSpeed.text = "${speed}x"
+            }
+            .show()
+    }
+
     private fun showSleepTimerDialog() {
         val options = arrayOf(
             getString(R.string.sleep_timer_off),
-            getString(R.string.sleep_timer_minutes, 15),
-            getString(R.string.sleep_timer_minutes, 30),
-            getString(R.string.sleep_timer_minutes, 45),
-            getString(R.string.sleep_timer_minutes, 60)
+            getString(R.string.sleep_timer_end_of_track),
+            getString(R.string.sleep_timer_minutes, 15) + " (" + getString(R.string.sleep_timer_fade_out) + ")",
+            getString(R.string.sleep_timer_minutes, 30) + " (" + getString(R.string.sleep_timer_fade_out) + ")",
+            getString(R.string.sleep_timer_minutes, 45) + " (" + getString(R.string.sleep_timer_finish_song) + ")",
+            getString(R.string.sleep_timer_minutes, 60) + " (" + getString(R.string.sleep_timer_fade_out) + ")"
         )
-        val minutes = intArrayOf(0, 15, 30, 45, 60)
         AlertDialog.Builder(this)
             .setTitle(R.string.sleep_timer)
             .setItems(options) { _, which ->
-                playbackService?.setSleepTimerMinutes(minutes[which])
+                when (which) {
+                    0 -> playbackService?.setSleepTimer(SleepTimerMode.OFF)
+                    1 -> playbackService?.setSleepTimer(SleepTimerMode.END_OF_TRACK, fadeOut = false)
+                    2 -> playbackService?.setSleepTimer(SleepTimerMode.DURATION, 15, fadeOut = true)
+                    3 -> playbackService?.setSleepTimer(SleepTimerMode.DURATION, 30, fadeOut = true)
+                    4 -> playbackService?.setSleepTimer(SleepTimerMode.DURATION, 45, fadeOut = true, finishCurrentSong = true)
+                    5 -> playbackService?.setSleepTimer(SleepTimerMode.DURATION, 60, fadeOut = true)
+                }
                 Toast.makeText(this, options[which], Toast.LENGTH_SHORT).show()
             }
             .show()

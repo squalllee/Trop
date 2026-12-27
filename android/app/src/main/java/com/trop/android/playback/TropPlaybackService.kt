@@ -5,6 +5,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -22,8 +24,11 @@ import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import com.trop.android.R
 import com.trop.android.TropApp
+import com.trop.android.data.SleepTimerMode
 import com.trop.android.data.Song
 import com.trop.android.data.SponsorSegment
+import com.trop.android.network.DiscordRpcClient
+import com.trop.android.network.HttpClientProvider
 import com.trop.android.network.InnerTubeClient
 import com.trop.android.network.SponsorBlockClient
 import com.trop.android.ui.PlayerActivity
@@ -33,12 +38,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Request
 
 class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
     MediaPlayer.OnCompletionListener, MediaPlayer.OnErrorListener {
 
     interface PlaybackListener {
-        fun onPlaybackStateChanged(song: Song?, isPlaying: Boolean, positionMs: Int, durationMs: Int, isLoading: Boolean)
+        fun onPlaybackStateChanged(
+            song: Song?,
+            isPlaying: Boolean,
+            positionMs: Int,
+            durationMs: Int,
+            isLoading: Boolean
+        )
+        fun onAccentColorChanged(color: Int) {}
     }
 
     inner class LocalBinder : Binder() {
@@ -59,9 +73,17 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
     private var isPrepared = false
     private var isLoading = false
     private var currentSong: Song? = null
+    private var currentAccentColor: Int = DEFAULT_ACCENT
     private var sponsorSegments: List<SponsorSegment> = emptyList()
     private val skippedIndices = mutableSetOf<Int>()
+
+    // Sleep timer state mirroring iOS SleepTimerController.swift
+    var sleepTimerMode: SleepTimerMode = SleepTimerMode.OFF
+        private set
     private var sleepTimerEndMs: Long = 0L
+    private var sleepFadeOut: Boolean = true
+    private var sleepFinishCurrentSong: Boolean = false
+    private var sleepFadeStartMs: Long = 0L
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -71,7 +93,7 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
                 val durMs = mp.duration.coerceAtLeast(0)
                 if (mp.isPlaying) {
                     checkSponsorBlock(posMs)
-                    checkSleepTimer()
+                    checkSleepTimer(posMs, durMs)
                 }
                 notifyListeners(posMs, durMs)
             }
@@ -111,6 +133,7 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
 
     fun addListener(listener: PlaybackListener) {
         listeners.add(listener)
+        listener.onAccentColorChanged(currentAccentColor)
         val mp = mediaPlayer
         val pos = if (mp != null && isPrepared) mp.currentPosition else 0
         val dur = if (mp != null && isPrepared) mp.duration.coerceAtLeast(0) else 0
@@ -120,6 +143,8 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
     fun removeListener(listener: PlaybackListener) {
         listeners.remove(listener)
     }
+
+    fun getAccentColor(): Int = currentAccentColor
 
     fun playSong(song: Song) {
         loadJob?.cancel()
@@ -135,10 +160,9 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
 
         loadJob = serviceScope.launch {
             if (TropApp.instance.settings.sponsorBlockEnabled) {
-                launch {
-                    sponsorSegments = SponsorBlockClient.fetchSegments(song.id)
-                }
+                launch { sponsorSegments = SponsorBlockClient.fetchSegments(song.id) }
             }
+            launch { extractAndBroadcastAccent(song.thumbnailUrl) }
 
             val streamUrl = InnerTubeClient.getAudioStreamUrl(song.id)
             if (streamUrl.isNullOrBlank()) {
@@ -179,8 +203,10 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         try {
             if (isPrepared && mediaPlayer?.isPlaying == true) {
                 mediaPlayer?.pause()
+                restoreVolume()
                 updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
                 updateNotification(null)
+                DiscordRpcClient.updatePresence(currentSong, false)
                 notifyListeners(getCurrentPositionMs(), getDurationMs())
             }
         } catch (_: Exception) {
@@ -191,9 +217,12 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         try {
             if (isPrepared && mediaPlayer?.isPlaying == false) {
                 requestAudioFocus()
+                restoreVolume()
                 mediaPlayer?.start()
+                applyPlaybackSpeed(TropApp.instance.settings.playbackSpeed)
                 updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
                 updateNotification(null)
+                DiscordRpcClient.updatePresence(currentSong, true)
                 notifyListeners(getCurrentPositionMs(), getDurationMs())
             } else if (!isPrepared && currentSong != null) {
                 currentSong?.let { playSong(it) }
@@ -206,6 +235,7 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         try {
             if (isPrepared) {
                 mediaPlayer?.seekTo(positionMs.coerceAtLeast(0))
+                restoreVolume()
                 updateMediaSessionState(
                     if (isPlaying()) PlaybackStateCompat.STATE_PLAYING
                     else PlaybackStateCompat.STATE_PAUSED
@@ -216,8 +246,18 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         }
     }
 
+    fun applyPlaybackSpeed(speed: Float) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isPrepared) {
+            try {
+                val mp = mediaPlayer ?: return
+                mp.playbackParams = mp.playbackParams.setSpeed(speed.coerceIn(0.5f, 2.0f))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun skipNext() {
-        PlaybackQueue.playNext()?.let { playSong(it) }
+        PlaybackQueue.playNext(fromCompletion = false)?.let { playSong(it) }
     }
 
     fun skipPrevious() {
@@ -228,22 +268,43 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         }
     }
 
-    fun setSleepTimerMinutes(minutes: Int) {
-        sleepTimerEndMs = if (minutes <= 0) 0L
-        else System.currentTimeMillis() + minutes * 60_000L
+    fun setSleepTimer(
+        mode: SleepTimerMode,
+        minutes: Int = 0,
+        fadeOut: Boolean = true,
+        finishCurrentSong: Boolean = false
+    ) {
+        restoreVolume()
+        sleepTimerMode = mode
+        sleepFadeOut = fadeOut
+        sleepFinishCurrentSong = finishCurrentSong
+        sleepFadeStartMs = 0L
+        sleepTimerEndMs = if (mode == SleepTimerMode.DURATION && minutes > 0) {
+            System.currentTimeMillis() + minutes * 60_000L
+        } else {
+            0L
+        }
     }
 
-    fun getSleepTimerRemainingMinutes(): Int {
-        if (sleepTimerEndMs <= 0L) return 0
-        val diff = sleepTimerEndMs - System.currentTimeMillis()
-        return if (diff <= 0L) 0 else ((diff + 59_999L) / 60_000L).toInt()
+    fun getSleepTimerStatusText(): String {
+        return when (sleepTimerMode) {
+            SleepTimerMode.OFF -> getString(R.string.sleep_timer_off)
+            SleepTimerMode.END_OF_TRACK -> getString(R.string.sleep_timer_end_of_track)
+            SleepTimerMode.DURATION -> {
+                val remainingMs = (sleepTimerEndMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                val min = ((remainingMs + 59_999L) / 60_000L).toInt()
+                getString(R.string.sleep_timer_minutes, min)
+            }
+        }
     }
 
     fun stopPlayback() {
         loadJob?.cancel()
         isPrepared = false
         isLoading = false
+        restoreVolume()
         EqualizerController.release()
+        DiscordRpcClient.disconnect()
         try {
             mediaPlayer?.stop()
             mediaPlayer?.release()
@@ -251,7 +312,12 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         }
         mediaPlayer = null
         updateMediaSessionState(PlaybackStateCompat.STATE_STOPPED)
-        stopForeground(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
         notifyListeners(0, 0)
     }
 
@@ -301,20 +367,37 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         isPrepared = true
         isLoading = false
         EqualizerController.attach(mp.audioSessionId)
+        mp.setVolume(1f, 1f)
         mp.start()
+        applyPlaybackSpeed(TropApp.instance.settings.playbackSpeed)
         updateMediaMetadata()
         updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
         updateNotification(null)
+        DiscordRpcClient.updatePresence(currentSong, true)
         notifyListeners(mp.currentPosition, mp.duration.coerceAtLeast(0))
     }
 
     override fun onCompletion(mp: MediaPlayer) {
-        val next = PlaybackQueue.playNext()
+        if (sleepTimerMode == SleepTimerMode.END_OF_TRACK ||
+            (sleepTimerMode == SleepTimerMode.DURATION && sleepFinishCurrentSong && System.currentTimeMillis() >= sleepTimerEndMs)
+        ) {
+            sleepTimerMode = SleepTimerMode.OFF
+            sleepTimerEndMs = 0L
+            restoreVolume()
+            updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
+            updateNotification(null)
+            DiscordRpcClient.updatePresence(currentSong, false)
+            notifyListeners(0, mp.duration.coerceAtLeast(0))
+            return
+        }
+
+        val next = PlaybackQueue.playNext(fromCompletion = true)
         if (next != null) {
             playSong(next)
         } else {
             updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
             updateNotification(null)
+            DiscordRpcClient.updatePresence(currentSong, false)
             notifyListeners(0, mp.duration.coerceAtLeast(0))
         }
     }
@@ -339,11 +422,79 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
         }
     }
 
-    private fun checkSleepTimer() {
-        if (sleepTimerEndMs > 0L && System.currentTimeMillis() >= sleepTimerEndMs) {
-            sleepTimerEndMs = 0L
-            pause()
+    private fun checkSleepTimer(posMs: Int, durMs: Int) {
+        val now = System.currentTimeMillis()
+        when (sleepTimerMode) {
+            SleepTimerMode.DURATION -> {
+                if (sleepTimerEndMs <= 0L) return
+                val remaining = sleepTimerEndMs - now
+                if (sleepFadeOut && !sleepFinishCurrentSong && remaining in 1L..FADE_DURATION_MS) {
+                    val fraction = (remaining.toFloat() / FADE_DURATION_MS.toFloat()).coerceIn(0f, 1f)
+                    mediaPlayer?.setVolume(fraction, fraction)
+                }
+                if (remaining <= 0L && !sleepFinishCurrentSong) {
+                    sleepTimerMode = SleepTimerMode.OFF
+                    sleepTimerEndMs = 0L
+                    pause()
+                }
+            }
+            SleepTimerMode.END_OF_TRACK -> {
+                if (sleepFadeOut && durMs > 0) {
+                    val remaining = durMs - posMs
+                    if (remaining in 1..FADE_DURATION_MS.toInt()) {
+                        val fraction = (remaining.toFloat() / FADE_DURATION_MS.toFloat()).coerceIn(0f, 1f)
+                        mediaPlayer?.setVolume(fraction, fraction)
+                    }
+                }
+            }
+            SleepTimerMode.OFF -> Unit
         }
+    }
+
+    private fun restoreVolume() {
+        try {
+            mediaPlayer?.setVolume(1f, 1f)
+        } catch (_: Exception) {
+        }
+    }
+
+    private suspend fun extractAndBroadcastAccent(thumbUrl: String?) {
+        if (!TropApp.instance.settings.dynamicAccentEnabled || thumbUrl.isNullOrBlank()) {
+            currentAccentColor = DEFAULT_ACCENT
+            listeners.toList().forEach { it.onAccentColorChanged(currentAccentColor) }
+            return
+        }
+        val color = withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder().url(thumbUrl).build()
+                HttpClientProvider.client.newCall(req).execute().use { resp ->
+                    val bytes = resp.body?.bytes() ?: return@use DEFAULT_ACCENT
+                    val opts = BitmapFactory.Options().apply { inSampleSize = 8 }
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                        ?: return@use DEFAULT_ACCENT
+                    var r = 0L
+                    var g = 0L
+                    var b = 0L
+                    var count = 0L
+                    for (y in 0 until bmp.height step 2) {
+                        for (x in 0 until bmp.width step 2) {
+                            val px = bmp.getPixel(x, y)
+                            r += Color.red(px)
+                            g += Color.green(px)
+                            b += Color.blue(px)
+                            count++
+                        }
+                    }
+                    bmp.recycle()
+                    if (count == 0L) DEFAULT_ACCENT
+                    else Color.rgb((r / count).toInt(), (g / count).toInt(), (b / count).toInt())
+                }
+            } catch (_: Exception) {
+                DEFAULT_ACCENT
+            }
+        }
+        currentAccentColor = color
+        listeners.toList().forEach { it.onAccentColorChanged(color) }
     }
 
     private fun updateMediaMetadata() {
@@ -366,7 +517,11 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
             PlaybackStateCompat.ACTION_STOP
         val playbackState = PlaybackStateCompat.Builder()
             .setActions(actions)
-            .setState(state, getCurrentPositionMs().toLong(), if (state == PlaybackStateCompat.STATE_PLAYING) 1f else 0f)
+            .setState(
+                state,
+                getCurrentPositionMs().toLong(),
+                if (state == PlaybackStateCompat.STATE_PLAYING) 1f else 0f
+            )
             .build()
         mediaSession.setPlaybackState(playbackState)
     }
@@ -436,6 +591,8 @@ class TropPlaybackService : Service(), MediaPlayer.OnPreparedListener,
 
     companion object {
         const val NOTIFICATION_ID = 1001
+        const val DEFAULT_ACCENT = 0xFFFF3B5C.toInt()
+        private const val FADE_DURATION_MS = 60_000L
         const val ACTION_TOGGLE = "com.trop.android.ACTION_TOGGLE"
         const val ACTION_NEXT = "com.trop.android.ACTION_NEXT"
         const val ACTION_PREV = "com.trop.android.ACTION_PREV"

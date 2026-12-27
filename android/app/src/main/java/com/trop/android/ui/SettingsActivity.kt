@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.Spinner
 import android.widget.Switch
@@ -15,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.trop.android.R
 import com.trop.android.TropApp
 import com.trop.android.data.SettingsStore
+import com.trop.android.network.DiscordRpcClient
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -43,18 +45,40 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        val switchSponsorBlock = findViewById<Switch>(R.id.switchSponsorBlock)
-        switchSponsorBlock.isChecked = settings.sponsorBlockEnabled
-        switchSponsorBlock.setOnCheckedChangeListener { _, isChecked ->
-            settings.sponsorBlockEnabled = isChecked
+        findViewById<Switch>(R.id.switchSponsorBlock).apply {
+            isChecked = settings.sponsorBlockEnabled
+            setOnCheckedChangeListener { _, isChecked -> settings.sponsorBlockEnabled = isChecked }
         }
-
+        findViewById<Switch>(R.id.switchDynamicAccent).apply {
+            isChecked = settings.dynamicAccentEnabled
+            setOnCheckedChangeListener { _, isChecked -> settings.dynamicAccentEnabled = isChecked }
+        }
+        findViewById<Switch>(R.id.switchRomanize).apply {
+            isChecked = settings.romanizeLyrics
+            setOnCheckedChangeListener { _, isChecked -> settings.romanizeLyrics = isChecked }
+        }
         findViewById<Button>(R.id.btnEqualizer).setOnClickListener {
             startActivity(Intent(this, EqualizerActivity::class.java))
         }
 
-        val providers = listOf(SettingsStore.PROVIDER_AUTO, SettingsStore.PROVIDER_LRCLIB, SettingsStore.PROVIDER_NETEASE)
-        val providerLabels = listOf("Auto (LRCLIB → Netease)", "LRCLIB", "Netease")
+        val providers = listOf(
+            SettingsStore.PROVIDER_AUTO,
+            SettingsStore.PROVIDER_LRCLIB,
+            SettingsStore.PROVIDER_SIMPMUSIC,
+            SettingsStore.PROVIDER_BETTERLYRICS,
+            SettingsStore.PROVIDER_KUGOU,
+            SettingsStore.PROVIDER_NETEASE,
+            SettingsStore.PROVIDER_LRCRED
+        )
+        val providerLabels = listOf(
+            "Auto (All 6 providers)",
+            "LRCLIB",
+            "SimpMusic",
+            "Better Lyrics (TTML)",
+            "KuGou",
+            "Netease",
+            "lrc.red"
+        )
         val spinnerLyrics = findViewById<Spinner>(R.id.spinnerLyricsProvider)
         spinnerLyrics.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, providerLabels)
         spinnerLyrics.setSelection(providers.indexOf(settings.preferredLyricsProvider).coerceAtLeast(0))
@@ -81,6 +105,24 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        val switchDiscord = findViewById<Switch>(R.id.switchDiscordRpc)
+        val inputToken = findViewById<EditText>(R.id.inputDiscordToken)
+        switchDiscord.isChecked = settings.discordRpcEnabled
+        inputToken.setText(settings.discordToken)
+        switchDiscord.setOnCheckedChangeListener { _, isChecked ->
+            settings.discordRpcEnabled = isChecked
+            if (!isChecked) DiscordRpcClient.disconnect()
+        }
+        findViewById<Button>(R.id.btnSaveDiscord).setOnClickListener {
+            settings.discordToken = inputToken.text?.toString()?.trim().orEmpty()
+            Toast.makeText(this, R.string.save, Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Switch>(R.id.switchCanvas).apply {
+            isChecked = settings.canvasEnabled
+            setOnCheckedChangeListener { _, isChecked -> settings.canvasEnabled = isChecked }
         }
 
         findViewById<Button>(R.id.btnClearDownloads).setOnClickListener {

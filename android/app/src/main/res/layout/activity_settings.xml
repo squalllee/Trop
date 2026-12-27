@@ -66,8 +66,8 @@
         <Switch
             android:id="@+id/switchSponsorBlock"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="20dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
             android:text="@string/sponsor_block"
             android:textColor="@color/trop_text_primary"
             android:textSize="15sp" />
@@ -79,12 +79,29 @@
             android:textColor="@color/trop_text_secondary"
             android:textSize="12sp" />
 
+        <Switch
+            android:id="@+id/switchDynamicAccent"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/dynamic_accent"
+            android:textColor="@color/trop_text_primary"
+            android:textSize="15sp" />
+
+        <Switch
+            android:id="@+id/switchRomanize"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/romanize_lyrics"
+            android:textColor="@color/trop_text_primary"
+            android:textSize="15sp" />
+
         <Button
             android:id="@+id/btnEqualizer"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="14dp"
             android:text="@string/equalizer"
             android:textAllCaps="false"
             android:textColor="@color/trop_text_primary" />
@@ -92,7 +109,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:text="@string/lyrics_provider"
             android:textColor="@color/trop_text_primary"
             android:textSize="14sp" />
@@ -108,7 +125,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:text="@string/theme"
             android:textColor="@color/trop_text_primary"
             android:textSize="14sp" />
@@ -121,12 +138,61 @@
             android:background="@drawable/bg_rounded_card"
             android:paddingHorizontal="12dp" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/integrations"
+            android:textColor="@color/trop_accent"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Switch
+            android:id="@+id/switchDiscordRpc"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:text="@string/discord_rpc"
+            android:textColor="@color/trop_text_primary"
+            android:textSize="15sp" />
+
+        <EditText
+            android:id="@+id/inputDiscordToken"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_rounded_card"
+            android:hint="@string/discord_token_hint"
+            android:inputType="textPassword"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/trop_text_primary"
+            android:textColorHint="@color/trop_text_secondary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnSaveDiscord"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:text="@string/save"
+            android:textAllCaps="false"
+            android:textColor="@color/trop_text_primary" />
+
+        <Switch
+            android:id="@+id/switchCanvas"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/spotify_canvas"
+            android:textColor="@color/trop_text_primary"
+            android:textSize="15sp" />
+
         <Button
             android:id="@+id/btnClearDownloads"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="46dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:text="@string/clear_downloads"
             android:textAllCaps="false"
             android:textColor="@color/trop_accent" />

@@ -19,7 +19,18 @@ data class MediaCollection(
     val title: String,
     val subtitle: String = "",
     val thumbnailUrl: String? = null,
-    val isAlbum: Boolean = false
+    val isAlbum: Boolean = false,
+    val isArtist: Boolean = false
+)
+
+data class HomeChip(
+    val title: String,
+    val params: String
+)
+
+data class HomeFeed(
+    val chips: List<HomeChip>,
+    val sections: List<HomeSection>
 )
 
 data class HomeSection(
@@ -37,12 +48,23 @@ data class CollectionDetail(
     val title: String,
     val subtitle: String,
     val thumbnailUrl: String?,
-    val songs: List<Song>
+    val songs: List<Song>,
+    val relatedSections: List<HomeSection> = emptyList(),
+    val isArtist: Boolean = false
+)
+
+data class CommentItem(
+    val author: String,
+    val authorThumb: String?,
+    val text: String,
+    val publishedTime: String,
+    val likeCount: String
 )
 
 data class LyricLine(
     val text: String,
-    val startTimeMs: Long?
+    val startTimeMs: Long?,
+    val romanized: String? = null
 )
 
 data class LyricsResult(
@@ -54,7 +76,6 @@ data class LyricsResult(
 data class EqualizerPreset(
     val id: String,
     val name: String,
-    /** Gains in dB for the 10 standard center frequencies matching Trop/Audio/Equalizer.swift. */
     val gainsDb: IntArray
 )
 
@@ -63,3 +84,6 @@ data class SponsorSegment(
     val endSec: Double,
     val category: String
 )
+
+enum class RepeatMode { OFF, ALL, ONE }
+enum class SleepTimerMode { OFF, DURATION, END_OF_TRACK }

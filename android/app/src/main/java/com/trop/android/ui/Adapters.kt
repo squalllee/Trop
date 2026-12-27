@@ -174,7 +174,7 @@ class LyricsAdapter : RecyclerView.Adapter<LyricsAdapter.Holder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_lyric, parent, false)
-        return Holder(view as TextView)
+        return Holder(view)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -185,11 +185,57 @@ class LyricsAdapter : RecyclerView.Adapter<LyricsAdapter.Holder>() {
         holder.text.setTextColor(ContextCompat.getColor(holder.text.context, colorRes))
         holder.text.setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
         holder.text.textSize = if (isActive) 20f else 16f
+        if (!line.romanized.isNullOrBlank()) {
+            holder.romanized.visibility = View.VISIBLE
+            holder.romanized.text = line.romanized
+        } else {
+            holder.romanized.visibility = View.GONE
+        }
     }
 
     override fun getItemCount(): Int = lines.size
 
-    class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val text: TextView = view.findViewById(R.id.lyricText)
+        val romanized: TextView = view.findViewById(R.id.lyricRomanized)
+    }
+}
+
+class CommentAdapter : RecyclerView.Adapter<CommentAdapter.Holder>() {
+    private val items = mutableListOf<com.trop.android.data.CommentItem>()
+
+    fun submitList(newItems: List<com.trop.android.data.CommentItem>) {
+        items.clear()
+        items.addAll(newItems)
+        notifyDataSetChanged()
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_comment, parent, false)
+        return Holder(view)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val item = items[position]
+        holder.author.text = item.author
+        val meta = buildString {
+            if (item.publishedTime.isNotBlank()) append(item.publishedTime)
+            if (item.likeCount.isNotBlank()) {
+                if (isNotEmpty()) append(" • ")
+                append("♥ ${item.likeCount}")
+            }
+        }
+        holder.meta.text = meta
+        holder.body.text = item.text
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val author: TextView = view.findViewById(R.id.commentAuthor)
+        val meta: TextView = view.findViewById(R.id.commentMeta)
+        val body: TextView = view.findViewById(R.id.commentBody)
+    }
 }
 
 class MixedListAdapter(

@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="4dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/bg_rounded_card"
         android:hint="@string/search_hint"
         android:imeOptions="actionSearch"
@@ -27,6 +27,14 @@
         android:layout_height="28dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="8dp"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/listSuggestions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:divider="@color/trop_divider"
+        android:dividerHeight="1dp"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
