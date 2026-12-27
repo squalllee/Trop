@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="trop_bg_dark">#FF0F0F12</color>
+    <color name="trop_surface_dark">#FF18181D</color>
+    <color name="trop_surface_elevated">#FF23232B</color>
+    <color name="trop_accent">#FFFF3B5C</color>
+    <color name="trop_accent_blue">#FF3B82F6</color>
+    <color name="trop_accent_emerald">#FF10B981</color>
+    <color name="trop_text_primary">#FFF5F5F7</color>
+    <color name="trop_text_secondary">#FFA1A1AA</color>
+    <color name="trop_divider">#FF2E2E38</color>
+    <color name="trop_bg_light">#FFF8F8FA</color>
+    <color name="trop_surface_light">#FFFFFFFF</color>
+    <color name="trop_text_primary_light">#FF111114</color>
+    <color name="trop_text_secondary_light">#FF5E5E68</color>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors Trop/Components/DesignTokens.swift -->
+    <dimen name="row_spacing">12dp</dimen>
+    <dimen name="section_spacing">12dp</dimen>
+    <dimen name="card_inner_spacing">4dp</dimen>
+    <dimen name="screen_h_padding">16dp</dimen>
+    <dimen name="row_v_padding">6dp</dimen>
+    <dimen name="thumb_radius">4dp</dimen>
+    <dimen name="card_radius">8dp</dimen>
+    <dimen name="tile_radius">12dp</dimen>
+    <dimen name="sheet_radius">16dp</dimen>
+    <dimen name="thumb_small">40dp</dimen>
+    <dimen name="thumb_medium">48dp</dimen>
+    <dimen name="hero_artwork">220dp</dimen>
+</resources>
